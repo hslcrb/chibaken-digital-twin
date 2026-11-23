@@ -8,8 +8,9 @@ sys.path.insert(0,str(ROOT/'tooling'))
 from coast_math import validate
 import katakai
 import byobugaura
+import niemonjima
 args=argparse.ArgumentParser()
-args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura'),required=True)
+args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 site=args.site
 model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
@@ -30,6 +31,9 @@ if site=='katakai':
 if site=='byobugaura':
     scene['terrain source']='GSI DEM5A at z15 sampled in 8m steps; GSI standard-map and orthophoto reference.'
     scene['model provenance']='Measured land heights. Image-inspired geological patterns are not surveyed strata boundaries.'
+if site=='niemonjima':
+    scene['terrain source']='GSI DEM5A/DEM10B z15; GSI standard map shoreline and harbor traces.'
+    scene['model provenance']='Measured land only. Visual rock ledges and water are separate from DEM and are not navigation data.'
 towers=bpy.data.collections.new('02 Landmark exterior study');root.children.link(towers)
 studio=bpy.data.collections.new('99 Lighting & review cameras');root.children.link(studio)
 
@@ -225,7 +229,7 @@ if site=='porttower':
         oriented_box(0,-.73,z,.085,1.46,.08,patina)
 
 for name,finish in finishes.items():
-    if site in ('katakai','byobugaura'):continue
+    if site in ('katakai','byobugaura','niemonjima'):continue
     if site=='porttower' and name==deck.name:continue
     if site=='sunosaki' and name in [patina.name,stone.name]:continue
     if site=='futtsu' and name in [glass.name,dark.name]:continue
@@ -278,6 +282,8 @@ for j,row in enumerate(cells):
         slope=max([abs(k-alt)/step for k in neighbor if k is not None]+[0])
         if site=='byobugaura':
             lc.append(byobugaura.ground_color(model,x,y,alt,slope));continue
+        if site=='niemonjima':
+            lc.append(niemonjima.ground_color(model,x,y,alt,slope));continue
         ridge=.5+.5*math.sin(x*.087+y*.132)*math.sin(y*.095-x*.046)
         sand=max(0,1-alt/10)
         cliff=max(0,min(1,(slope-.25)*1.4))
@@ -300,6 +306,8 @@ if site=='katakai':
 elif site=='byobugaura':
     byobugaura.apply_rock(model,relief)
     byobugaura.build(model,colored_mesh)
+elif site=='niemonjima':
+    niemonjima.build(model,colored_mesh)
 else:
     wv=[];wc=[];wf=[];side=116;edge=1500
     for j in range(side):
@@ -342,12 +350,15 @@ elif site=='katakai':
 elif site=='byobugaura':
     c=camera('Byobugaura cliff close',(-557,-322,195),(-272,-12,24),421)
     overview=camera('Byobugaura from Pacific Ocean',(403,-702,425),(-33,-109,12),865)
+elif site=='niemonjima':
+    c=camera('Niemonjima coastal rock shore',(299,-383,205),(-8,28,9),547)
+    overview=camera('Niemonjima and the Futomi channel',(441,-540,372),(-146,108,9),874)
 else:
     c=camera('Observatory close',(-105,-116,54),(1,-11,8),90)
     overview=camera('Bay cape',(-400,-445,335),(100,-20,0),520)
 scene.camera=c
 scene.render.engine='BLENDER_EEVEE_NEXT'
-scene.eevee.taa_render_samples=20 if site in ('katakai','byobugaura') else 28
+scene.eevee.taa_render_samples=20 if site in ('katakai','byobugaura','niemonjima') else 28
 scene.render.resolution_x=1120;scene.render.resolution_y=780;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=88
 scene.view_settings.view_transform='AgX'
@@ -364,6 +375,25 @@ if site=='katakai':
         nt.links.new(coord.outputs['Object'],noise.inputs['Vector'])
         nt.links.new(noise.outputs['Fac'],bump.inputs['Height'])
         nt.links.new(bump.outputs['Normal'],nt.nodes['Principled BSDF'].inputs['Normal'])
+if site=='niemonjima':
+    for name,scale,strength,distance in [
+        ('Niemonjima rock ledge · outline trace',1.75,.30,.115),
+        ('Four selected offshore rocky shelves · map trace',1.95,.24,.095),
+        ('Pacific surface · shore distance color',.83,.18,.11),
+        ('Measured coastal terrain',2.8,.26,.12),
+    ]:
+        material=bpy.data.materials[name]
+        nt=material.node_tree
+        coord=nt.nodes.new('ShaderNodeTexCoord')
+        noise=nt.nodes.new('ShaderNodeTexNoise')
+        noise.inputs['Scale'].default_value=scale
+        noise.inputs['Detail'].default_value=3
+        bump=nt.nodes.new('ShaderNodeBump')
+        bump.inputs['Strength'].default_value=strength
+        bump.inputs['Distance'].default_value=distance
+        nt.links.new(coord.outputs['Object'],noise.inputs['Vector'])
+        nt.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+        nt.links.new(bump.outputs['Normal'],nt.nodes['Principled BSDF'].inputs['Normal'])
 bpy.context.preferences.filepaths.save_version=0
 # Avoid embedding machine-local filenames in stills we ship to the public web.
 scene.render.use_stamp_filename=False
@@ -371,7 +401,8 @@ bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/coast'/f'{site}.blend'),c
 for o in list(terrain.objects)+list(towers.objects):o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb'),export_format='GLB',use_selection=True,export_extras=True)
 close,far={'katakai':('surf','overview'),
-           'byobugaura':('strata','overview')}.get(site,('tower','headland'))
+           'byobugaura':('strata','overview'),
+           'niemonjima':('island','overview')}.get(site,('tower','headland'))
 for cam,suffix in [(c,close),(overview,far)]:
     scene.camera=cam;scene.render.filepath=str(ROOT/'docs/renders'/f'{site}-{suffix}.jpg')
     bpy.ops.render.render(write_still=True)
