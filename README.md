@@ -29,3 +29,5 @@ python -m unittest discover -s test
 지표의 숲·농경지·시가지는 [ESA WorldCover 분류와 재현 노트](docs/LANDCOVER.ko.md)를 참고하세요.
 
 **연안 확대:** [이누보사키 등대](https://twin.chibaken.rhee.life/coast.html?site=inubosaki) · [스노사키 등대](https://twin.chibaken.rhee.life/coast.html?site=sunosaki). 두 장면의 실제 스케일, 자료, 원본 Blender와 4컷 렌더는 [연안 상세 개발기](docs/COAST-DETAIL.ko.md)에 정리했습니다.
+
+[후쓰곶 전망탑 3D](https://twin.chibaken.rhee.life/coast.html?site=futtsu)도 추가했습니다. 공식 7×7m 층판 36매와 최상층 21.8m 기준, 실제 북단 기둥 좌표, [개발기와 렌더](docs/FUTTSU.ko.md).
