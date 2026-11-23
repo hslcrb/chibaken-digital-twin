@@ -4,7 +4,7 @@ import {AmbientLight, Color, DirectionalLight, Mesh, OrthographicCamera, Scene, 
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import sites from '../tooling/coast_sites.json';
-import {findMeasuredTerrain} from './coast-geometry';
+import {findMeasuredTerrain, repairStrataNormals} from './coast-geometry';
 
 const e = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const key = new URLSearchParams(location.search).get('site');
@@ -89,6 +89,7 @@ async function start() {
   const {scene:object}=await new GLTFLoader().loadAsync(asset+'.glb');
   const terrain=findMeasuredTerrain(object);
   if(!terrain)throw Error('Missing DEM site geometry');
+  if(cliff)repairStrataNormals(terrain);
   let maxY=-Infinity;
   for(const item of object.children){
     if(item instanceof Mesh&&item.userData.tower_height_m===site.heightM){

@@ -301,7 +301,7 @@ test('Byobugaura multi-material Group retains measured points and its authored s
   const {default:ts}=await import('typescript');
   const src=readFileSync(from('src/coast-geometry.ts'),'utf8');
   const compiled=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
-  const {findMeasuredTerrain}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
+  const {findMeasuredTerrain,repairStrataNormals}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
   const prior=globalThis.self,bitmap=globalThis.createImageBitmap,progressEvent=globalThis.ProgressEvent;
   globalThis.self=globalThis;
   // Give Three's Node-side loader an image host; parse and inspect the actual embedded PNG.
@@ -319,6 +319,19 @@ test('Byobugaura multi-material Group retains measured points and its authored s
     assert.ok(terrain.userData.stratified_face_count>275 && terrain.userData.stratified_face_count<500);
     assert.equal(terrain.children.length,2);
     assert.ok(terrain.children.some(o=>o.material.map?.source.data.width===1024));
+    const strata=terrain.children.find(o=>o.material.map?.source.data.width===1024);
+    const sourceMap=strata.material.map;
+    assert.ok(strata.material.normalMap);
+    assert.equal(repairStrataNormals(terrain),1);
+    assert.equal(strata.material.normalMap,null);
+    assert.equal(strata.material.map,sourceMap);
+    assert.equal(repairStrataNormals(terrain),0);
+    // A real, independently supplied tangent-space texture must not be stripped.
+    const { Texture }=await import('three');
+    const distinct=new Texture({width:2,height:2});
+    strata.material.normalMap=distinct;
+    assert.equal(repairStrataNormals(terrain),0);
+    assert.equal(strata.material.normalMap,distinct);
     assert.ok(scene.children.some(o=>o.name.includes('Public_walkway')||o.name.includes('Public walkway')));
     const ponds=scene.children.find(o=>o.userData.mapped_pond_count===3);
     assert.match(ponds?.userData.scope,/not bathymetry/);
