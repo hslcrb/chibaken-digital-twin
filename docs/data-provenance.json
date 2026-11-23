@@ -1,0 +1,64 @@
+{
+  "stats": {
+    "municipalities": 54,
+    "grid": [
+      260,
+      310
+    ],
+    "bounds": [
+      139.59,
+      34.79,
+      141.02,
+      36.18
+    ],
+    "landSamples": 20620,
+    "measuredSamples": 20619,
+    "filledSamples": 1,
+    "omittedSamples": 0,
+    "sampleMaxM": 379.28,
+    "tileCount": 30,
+    "verticalExaggeration": 9
+  },
+  "sources": {
+    "N03": {
+      "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2025/N03-20250101_12_GML.zip",
+      "sha256": "06c8f490bf5062234f9cbbdff078da6f67b405b3ee362ae0481c470f43356147",
+      "edition": "2025-01-01"
+    },
+    "DEM": {
+      "template": "https://cyberjapandata.gsi.go.jp/xyz/dem_png/{z}/{x}/{y}.png",
+      "sha256": {
+        "10/909/401.png": "c78b3a24e172d3a8a5dbf4b52d4e1ce5d2bbf8cd896c5f67d31ed0aa704d5492",
+        "10/909/402.png": "474b43d0ceb49ad37f90f161521982b41cd3b6f5c03b5447c0fefdb0abcff6ba",
+        "10/909/403.png": "21f3fa6446efdf51ab2a2c926bbbba6bf6f3515c6a657100d0811cc4037ac323",
+        "10/909/404.png": "5e947115ea39f32ac644b50399ccdb0dab9220a562648cc37225a2c0b49aa616",
+        "10/909/405.png": "d7e3368b95d24fb43dac1dcaa84dadd5f28bdafd606215457dfeedc2ec099f37",
+        "10/909/406.png": null,
+        "10/910/401.png": "2cd888c92f156c1a568ea30cd7d7f0aad00a8ee9c86e178a4bfd8140a241ac20",
+        "10/910/402.png": "a4e954e1ee5451169c0908b362f5c5b86d9d21eb269dfdbc7e4ffb475c5ddf40",
+        "10/910/403.png": "b33dba16b3c098e7fa19ad16a56f34c1e7bae5da2f2169e0d7504e281d3f0601",
+        "10/910/404.png": "ea282da32c39b4b698ab4d4673794354cd5658a27e92a9b0de98b1469298ee7f",
+        "10/910/405.png": "eea628091697a5ade20cf3f4d0e407727d660dd666b20ce7f3779ea18730cf79",
+        "10/910/406.png": null,
+        "10/911/401.png": "cd6e53859ecf5e1c40e9ea3e5781bf78f0a0a4cec681de13e046792c78e23cb2",
+        "10/911/402.png": "0593c08a5eca54669f0de9d6e46d1d00d6901c6049bbbb2aa7dfc2adc9d771bc",
+        "10/911/403.png": "2e47ae9f999b0a07c63fa0532456b70a1fffbaee455368cb67580e9fcffd3f5c",
+        "10/911/404.png": "dc4d544a8d1d0f206936c4dc9237bfe03ae8ee0029fac611506b554ff1245da2",
+        "10/911/405.png": "f58a1222429d38fad46bd91abd44668d0ef6ca96bdba6c1e43b1648c2d92005b",
+        "10/911/406.png": null,
+        "10/912/401.png": "16ccd47e831509d5904de45c8b9ce6e4ba5d84d385cad8a90c5093270f0eb5c0",
+        "10/912/402.png": "dd0027f8d6581b9151297ad969b8ecd237c466e55fd2a23f3ef15b992d1e96a9",
+        "10/912/403.png": "068dbe71ca0049807c36f5df844f31d3f84f4b26e8cd04ca3b0b4212b16ce676",
+        "10/912/404.png": null,
+        "10/912/405.png": null,
+        "10/912/406.png": null,
+        "10/913/401.png": null,
+        "10/913/402.png": null,
+        "10/913/403.png": null,
+        "10/913/404.png": null,
+        "10/913/405.png": null,
+        "10/913/406.png": null
+      }
+    }
+  }
+}
