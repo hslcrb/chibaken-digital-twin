@@ -10,6 +10,7 @@
 | --- | --- |
 | 편집 가능한 Blender 원본 | [blender/chiba-prefecture.blend](blender/chiba-prefecture.blend) |
 | 정적 웹에서 쓰는 GLB | [public/assets/chiba-prefecture.glb](public/assets/chiba-prefecture.glb) |
+| 선택형 여객철도 GLB | [public/assets/chiba-rail.glb](public/assets/chiba-rail.glb) · [철도 개발기](docs/RAIL.ko.md) |
 | 자료·재현·한계 | [개발기](docs/DEVLOG.ko.md) · [자료 원본 SHA-256](docs/data-provenance.json) |
 | 마일스톤 | [구현 계획](docs/ROADMAP.ko.md) |
 
@@ -21,4 +22,4 @@ npm run verify
 python -m unittest discover -s test
 ```
 
-현재 범위는 **현 전역 지형과 행정구역**입니다. 건물·역사(驛舍)·실시간 교통은 첫 릴리스에서 구현하지 않았습니다. 입체감을 위해 높이를 9배로 과장했으므로 측량이나 안전 판단에 사용하지 마세요.
+현재 범위는 **현 전역 지형·행정구역과 여객철도 표시**입니다. 건물·역사(驛舍)·실시간 교통은 첫 릴리스에서 구현하지 않았습니다. 입체감을 위해 높이를 9배로 과장했으므로 측량이나 안전 판단에 사용하지 마세요.
