@@ -4,6 +4,7 @@ import {AmbientLight, Color, DirectionalLight, Mesh, OrthographicCamera, Scene, 
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import sites from '../tooling/coast_sites.json';
+import {findMeasuredTerrain} from './coast-geometry';
 
 const e = <T extends HTMLElement>(id:string)=>document.getElementById(id) as T;
 const key = new URLSearchParams(location.search).get('site');
@@ -12,11 +13,13 @@ const title=e<HTMLHeadingElement>('title');
 const observatory=site.id==='futtsu';
 const port=site.id==='porttower';
 const beach=site.id==='katakai';
+const cliff=site.id==='byobugaura';
+const geoscene=beach||cliff;
 const text=document.createElement('span');text.textContent=site.name;
 title.replaceChildren(document.createTextNode(site.ja+' '),text);
 document.title=site.name+' | 치바현 디지털 트윈';
 document.querySelector('a[data-site="'+site.id+'"]')?.setAttribute('aria-current','page');
-e('tower-height').textContent=beach?'1.44km':site.heightM+'m';
+e('tower-height').textContent=geoscene?'1.44km':site.heightM+'m';
 e('position').textContent=(observatory?'북측 기둥 기준 · ':'')+site.latitude.toFixed(6)+'°N · '+site.longitude.toFixed(6)+'°E';
 if(observatory)e('height-label').textContent='최상층 바닥 높이';
 if(port){
@@ -32,13 +35,23 @@ if(beach){
   e('position').prepend('장면 기준점 · ');
   e('coast-legend').textContent='GSI 표고·지도 기반 · 파도와 지면 색은 연출';
 }
+if(cliff){
+  e('height-label').textContent='연구 구역 한 변';
+  e('dem-spacing').textContent='8m';
+  e('coast-intro').textContent='조시 마리나 서쪽에서 태평양을 마주하는 뵤부가우라입니다. 표고로 절벽의 높이와 형태를 잡고, 사진에서 보이는 지층의 색과 결을 재현했습니다.';
+  authority.textContent='조시 지오파크 지층 해설과 사진';
+  e('position').prepend('장면 기준점 · ');
+  e('coast-legend').textContent='GSI 표고·정사사진 기반 · 지층 선과 파도는 연출';
+}
 const status=e('status'), host=e('viewport');
+if(cliff)status.textContent='뵤부가우라 절벽 모델을 준비하는 중…';
 if(beach)status.textContent='가타카이 중앙해안 모델을 준비하는 중…';
 if(port)status.textContent='포트타워 모델을 준비하는 중…';
 const tower=e<HTMLButtonElement>('tower-focus'),headland=e<HTMLButtonElement>('headland-focus');
 if(observatory||port)tower.textContent='전망탑 가까이';
 if(port)headland.textContent='항만 공원 조감';
 if(beach){tower.textContent='물가 가까이';headland.textContent='해변 조감';}
+if(cliff){tower.textContent='지층 가까이';headland.textContent='해안 조감';}
 const asset=import.meta.env.BASE_URL+'assets/coast/'+site.id;
 let dispose=()=>{};
 async function start() {
@@ -63,7 +76,7 @@ async function start() {
   const observer=new ResizeObserver(resize);observer.observe(host);
   dispose=()=>{observer.disconnect();controls.dispose();renderer.dispose();if(frame)cancelAnimationFrame(frame);renderer.domElement.remove()};
   const {scene:object}=await new GLTFLoader().loadAsync(asset+'.glb');
-  const terrain=object.children.find(item=>item instanceof Mesh && Number(item.userData.sample_count)>100);
+  const terrain=findMeasuredTerrain(object);
   if(!terrain)throw Error('Missing DEM site geometry');
   let maxY=-Infinity;
   for(const item of object.children){
@@ -72,12 +85,18 @@ async function start() {
       maxY=Math.max(maxY,item.geometry.boundingBox?.max.y??-Infinity);
     }
   }
-  if(!beach && !Number.isFinite(maxY))throw Error('Missing landmark geometry');
+  if(!geoscene && !Number.isFinite(maxY))throw Error('Missing landmark geometry');
   scene.add(object);
   const south=site.id==='inubosaki';
   const closeDirection=port?new Vector3(-180,100,235):south?new Vector3(145,78,143):new Vector3(-124,60,102);
   const farDirection=port?new Vector3(-420,370,535):south?new Vector3(400,395,355):new Vector3(-415,345,380);
   function focus(wide:boolean) {
+    if(cliff){
+      viewHalf=wide?325:125;
+      controls.target.set(wide?-8:-245,wide?16:22,wide?50:18);
+      camera.position.copy(controls.target).add(wide?new Vector3(369,414,560):new Vector3(-286,153,305));
+      camera.zoom=1;controls.update();resize();return;
+    }
     if(beach){
       viewHalf=wide?370:225;
       controls.target.set(wide?105:118,0,wide?112:204);

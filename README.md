@@ -35,3 +35,5 @@ python -m unittest discover -s test
 [치바 포트타워 3D](https://twin.chibaken.rhee.life/coast.html?site=porttower): 125.15m 마름모 유리탑과 안테나, 도쿄만 쪽 치바항 공원. [개발기와 렌더](docs/PORT-TOWER.ko.md).
 
 [가타카이 중앙해안 3D](https://twin.chibaken.rhee.life/coast.html?site=katakai): 구주쿠리 해안의 모래밭과 태평양 파랑대를 GSI 표고·지도 및 정사사진을 바탕으로 살펴봅니다. [개발기와 Blender 스틸](docs/KATAKAI.ko.md).
+
+[뵤부가우라 해식 절벽 3D](https://twin.chibaken.rhee.life/coast.html?site=byobugaura): 조시 마리나 서쪽 절벽의 실제 표고와 지층 외관을 살펴볼 수 있습니다. [개발기와 Blender 스틸](docs/BYOBUGAURA.ko.md).

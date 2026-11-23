@@ -271,3 +271,78 @@ test('Katakai covers an open Pacific beach without inventing measured elevations
     assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=katakai/);
   assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/katakai-surf.jpg'))));
 });
+
+test('Byobugaura multi-material Group retains measured points and its authored strata texture',async()=>{
+  const id='byobugaura',path='public/assets/coast/'+id;
+  const info=read('blender/coast/'+id+'-terrain.json');
+  const site=read('tooling/coast_sites.json').find(s=>s.id===id);
+  assert.deepEqual(info.site,site);
+  assert.equal(info.provenance.gridSpacingM,8);
+  assert.equal(info.provenance.tileZoom,15);
+  assert.deepEqual(info.provenance.sampleCounts,{dem5a_png:19555,dem_png:0});
+  const vals=info.cells.flat().filter(Number.isFinite);
+  assert.equal(vals.length,19555);
+  assert.equal(Math.max(...vals),48.15);
+  assert.equal(info.cells.flat().filter(x=>x===null).length,13206);
+  const trace=info.provenance.cliffStudy.sourceTiles;
+  assert.equal(trace.length,18);
+  assert.equal(new Set(trace.map(x=>x.url)).size,18);
+  assert.ok(trace.every(x=>/^https:\/\/cyberjapandata\.gsi\.go\.jp\/xyz\/(std|seamlessphoto)\/15\//.test(x.url)
+                        && /^[0-9a-f]{64}$/.test(x.sha256)));
+  const data=readFileSync(from(path+'.glb'));
+  assert.equal(data.readUInt32LE(8),data.length);
+  assert.ok(data.length<=3_200_000);
+  const j=JSON.parse(data.subarray(20,20+data.readUInt32LE(12)));
+  assert.equal(j.images.length,1);
+  assert.equal(j.images[0].name,'Authored Byobugaura cliff strata');
+  assert.match(j.images[0].mimeType,/^image\/(png|jpeg)$/);
+  assert.ok(statSync(from('blender/coast/'+id+'.blend')).size>1_000_000);
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {default:ts}=await import('typescript');
+  const src=readFileSync(from('src/coast-geometry.ts'),'utf8');
+  const compiled=ts.transpileModule(src,{compilerOptions:{module:ts.ModuleKind.ESNext}}).outputText;
+  const {findMeasuredTerrain}=await import('data:text/javascript;base64,'+Buffer.from(compiled).toString('base64'));
+  const prior=globalThis.self,bitmap=globalThis.createImageBitmap,progressEvent=globalThis.ProgressEvent;
+  globalThis.self=globalThis;
+  // Give Three's Node-side loader an image host; parse and inspect the actual embedded PNG.
+  globalThis.createImageBitmap=async blob=>{
+    const b=Buffer.from(await blob.arrayBuffer());
+    assert.equal(b.subarray(1,4).toString(),'PNG');
+    return {width:b.readUInt32BE(16),height:b.readUInt32BE(20),close(){}};
+  };
+  if(!globalThis.ProgressEvent)globalThis.ProgressEvent=class {constructor(type,options){Object.assign(this,{type},options)}};
+  try {
+    const {scene}=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+    const terrain=findMeasuredTerrain(scene);
+    assert.equal(terrain?.isGroup,true);
+    assert.equal(terrain.userData.sample_count,vals.length);
+    assert.ok(terrain.userData.stratified_face_count>275 && terrain.userData.stratified_face_count<500);
+    assert.equal(terrain.children.length,2);
+    assert.ok(terrain.children.some(o=>o.material.map?.source.data.width===1024));
+    assert.ok(scene.children.some(o=>o.name.includes('Public_walkway')||o.name.includes('Public walkway')));
+    const ponds=scene.children.find(o=>o.userData.mapped_pond_count===3);
+    assert.match(ponds?.userData.scope,/not bathymetry/);
+    ponds.geometry.computeBoundingBox();
+    assert.ok(ponds.geometry.boundingBox.min.y>6);
+    const exported=new Set();
+    for(const child of terrain.children){
+      const p=child.geometry.getAttribute('position');
+      for(let k=0;k<p.count;k++){
+        const x=Math.round((p.getX(k)+720)/8),y=Math.round((-p.getZ(k)+720)/8);
+        const z=info.cells[y][x];
+        assert.ok(Number.isFinite(z)&&Math.abs(p.getY(k)-z)<.0001);
+        exported.add(y*info.gridN+x);
+      }
+    }
+    assert.ok(vals.length-exported.size<40);
+    // Earlier single-primitive beaches go through the same loader contract.
+    const old=readFileSync(from('public/assets/coast/katakai.glb'));
+    const parsed=await new GLTFLoader().parseAsync(old.buffer.slice(old.byteOffset,old.byteOffset+old.byteLength),'');
+    assert.equal(findMeasuredTerrain(parsed.scene)?.isMesh,true);
+  } finally {
+    globalThis.self=prior;globalThis.createImageBitmap=bitmap;globalThis.ProgressEvent=progressEvent;
+  }
+  for(const page of ['index.html','coast.html'])
+    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=byobugaura/);
+  assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/byobugaura-strata.jpg'))));
+});
