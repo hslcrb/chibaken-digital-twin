@@ -189,3 +189,37 @@ test('Futtsu public control point and 21.8m deck retain actual metre scale in th
   assert.ok(Math.abs(deck.geometry.boundingBox.max.y-info.groundAtTowerM-21.8)<.001);
   assert.equal(info.groundAtTowerM,1.94);
 });
+
+test('Port Tower GLB retains official tower body, diamond dimensions and antenna tip',async()=>{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const site=read('tooling/coast_sites.json').find(site=>site.id==='porttower');
+  const info=read('blender/coast/porttower-terrain.json');
+  assert.deepEqual(info.site,site);
+  assert.equal(info.groundAtTowerM,2.73);
+  assert.equal(info.provenance.landCover.edition,'ESA WorldCover 2021 v200');
+  assert.ok(info.cells.flat().some(x=>x===null),'study must reach the port water');
+  assert.ok(readFileSync(from('public/assets/coast/porttower.jpg')).equals(readFileSync(from('docs/renders/porttower-tower.jpg'))));
+  const file=readFileSync(from('public/assets/coast/porttower.glb'));
+  assert.ok(file.length<2_200_000);
+  const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const panels=scene.children.find(x=>x.userData.facade_study_panels===5588);
+  assert.equal(panels.userData.tower_height_m,125.15);
+  function bounds(name){
+    const mesh=scene.getObjectByName(name.replaceAll(" ","_"));
+    assert.ok(mesh?.isMesh,name);
+    mesh.geometry.computeBoundingBox();
+    return mesh.geometry.boundingBox;
+  }
+  const trim=bounds('Exterior painted trim');
+  const mast=bounds('Roof patina');
+  const roof=scene.getObjectByName('Exterior_painted_trim').geometry.getAttribute('position');
+  const corners=[];
+  for(let i=0;i<roof.count;i++)if(Math.abs(roof.getY(i)-info.groundAtTowerM-125.15)<.001)corners.push([roof.getX(i),roof.getZ(i)]);
+  function span(axis){const v=corners.map(p=>p[axis]);return Math.max(...v)-Math.min(...v)}
+  assert.ok(Math.abs(trim.max.y-info.groundAtTowerM-125.15)<.001);
+  assert.ok(Math.abs(mast.max.y-info.groundAtTowerM-137.25)<.001);
+  assert.ok(Math.abs(span(0)-15.12)<.001);
+  assert.ok(Math.abs(span(1)-26.18)<.001);
+  for(const page of ['index.html','city.html','coast.html'])
+    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=porttower/);
+});
