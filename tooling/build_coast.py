@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
 from coast_math import validate
 args=argparse.ArgumentParser()
-args.add_argument('--site',choices=('inubosaki','sunosaki'),required=True)
+args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 site=args.site
 model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
@@ -22,7 +22,7 @@ scene['study extent m']=model['radiusM']*2
 scene['model provenance']='Official position + recorded tower height; exterior dimensions beyond that are inferred.'
 root=scene.collection
 terrain=bpy.data.collections.new('01 DEM coastal landscape');root.children.link(terrain)
-towers=bpy.data.collections.new('02 Lighthouse exterior study');root.children.link(towers)
+towers=bpy.data.collections.new('02 Landmark exterior study');root.children.link(towers)
 studio=bpy.data.collections.new('99 Lighting & review cameras');root.children.link(studio)
 
 def mater(name,rgb,roughness,metallic=0):
@@ -37,6 +37,7 @@ glass=mater('Lantern blue-gray glazing',(.095,.215,.251),.23,.26)
 dark=mater('Painted iron door',(.054,.086,.090),.46,.16)
 patina=mater('Roof patina',(.435,.477,.454),.42,.21)
 stone=mater('Stone plinth',(.25,.26,.22),.82)
+deck=mater('Exposed concrete decks',(.50,.47,.40),.80)
 
 def mesh(name,vertices,faces,material,collection):
     data=bpy.data.meshes.new(name)
@@ -53,7 +54,7 @@ def batched(name,collection,material):
         return mesh(name,*geometry,material,collection)
     return add,finish
 adds={};finishes={}
-for m in [white,trim,glass,dark,patina,stone]:
+for m in [white,trim,glass,dark,patina,stone,deck]:
     add,finish=batched(m.name,towers,m);adds[m.name]=add;finishes[m.name]=finish
 
 def mesh_to_mat(v,f,m):
@@ -107,7 +108,7 @@ if site=='inubosaki':
     radial_box(math.radians(-65),4.42,.53,.19,1.62,2.89,dark)
     for j,a in [(7.6,-34),(12.5,56),(16.2,170),(21.2,-118)]:
         radial_box(math.radians(a),4.17-(j-5)*.063,j,.14,.71,1.20,glass)
-else:
+elif site=='sunosaki':
     lathe([(0,3.1),(.27,3.05),(2.5,2.85),(8.98,2.67),(9.5,2.61)],white)
     for i in range(28):
         radial_box(i*math.tau/28,2.68,8.65,.47,.28,.82,trim)
@@ -122,9 +123,62 @@ else:
     oriented_box(-4.35,1.17,3.17,7.6,4.43,.34,trim,.19)
     oriented_box(-5.5,-.8,.86,1.04,.16,1.13,glass,.19)
 
+if site=='futtsu':
+    # Chiba Prefecture records 36 square 7 m decks and a top deck at 21.8 m.
+    # This is a readable approximated lattice, not a reconstruction of construction plans.
+    # Northmost support at (0,0) is the published fishery boundary survey point.
+    decks=[
+      (3.2,[(0,0),(-1,-1),(0,-1),(1,-1),(-2,-2),(-1,-2),(0,-2),(1,-2),(2,-2),(-1,-3),(0,-3),(1,-3)]),
+      (6.7,[(0,-1),(-2,-2),(-1,-2),(0,-2),(1,-2),(2,-2),(-1,-3),(0,-3),(1,-3)]),
+      (10.1,[(-1,-1),(0,-1),(1,-1),(-1,-2),(0,-2),(1,-2),(0,-3),(1,-3)]),
+      (13.8,[(0,-1),(-1,-2),(0,-2),(1,-2)]),
+      (17.1,[(-1,-2),(0,-2)]),
+      (21.8,[(0,-2)]),
+    ]
+    assert sum(len(p) for _,p in decks)==36
+    pitch=7.25
+    def xy(i,j):
+        # Offset rotation is a visual interpretation of the aerial reference.
+        x=i*pitch;y=j*pitch; phi=.17
+        return x*math.cos(phi)-y*math.sin(phi),x*math.sin(phi)+y*math.cos(phi)
+    pier={}
+    for z,points in decks:
+        for i,j in points:
+            x,y=xy(i,j);phi=.17
+            oriented_box(x,y,z-.43,7.,7.,.43,deck,phi)
+            pier[(i,j)]=max(z,pier.get((i,j),0))
+            # Segment railings with consistent deck footprint and modeled deck edges.
+            for k in range(4):
+                a=phi+math.pi*k/2
+                cx,cy=x+3.41*math.cos(a),y+3.41*math.sin(a)
+                for q in [-2.64,-1.33,0,1.33,2.64]:
+                    oriented_box(cx-q*math.sin(a),cy+q*math.cos(a),z,.07,.07,.96,trim,a)
+                for top in [z+.43,z+.94]:
+                    oriented_box(cx,cy,top,.055,6.8,.058,trim,a)
+            oriented_box(x,y,z-.72,1.38,1.38,.30,white,phi)
+    for (i,j),z in pier.items():
+        x,y=xy(i,j)
+        oriented_box(x,y,0,1.66,1.66,.25,stone,.17)
+        oriented_box(x,y,.14,1.1,1.1,z-.57,white,.17)
+    # Three visible zigzag flights show the external circulation vocabulary only.
+    # No claim about visitor access, exact rises, or traversable collision geometry.
+    for a,b,z0,z1 in [((-2,-2),(-1,-2),0,3.2),((-1,-3),(0,-3),3.2,6.7),
+                       ((1,-2),(1,-1),6.7,10.1),((1,-2),(0,-2),10.1,13.8),
+                       ((0,-1),(-1,-2),13.8,17.1),((-1,-2),(0,-2),17.1,21.8)]:
+        ax,ay=xy(*a);bx,by=xy(*b);psi=math.atan2(by-ay,bx-ax)
+        count=round((z1-z0)/.18)
+        for k in range(count):
+            t=(k+.5)/count
+            oriented_box(ax+(bx-ax)*t,ay+(by-ay)*t,z0+(z1-z0)*t,.45,1.30,.105,patina,psi)
+
 for name,finish in finishes.items():
     if site=='sunosaki' and name in [patina.name,stone.name]:continue
+    if site=='futtsu' and name in [glass.name,dark.name]:continue
+    if site!='futtsu' and name==deck.name:continue
     item=finish()
+    if name==deck.name:
+        item['deck_count']=36;item['deck_side_m']=7.;item['top_floor_m']=21.8;item['anchor_role']='official north support'
+        item['position_reference']=model['site']['positionSource']
     item['landmark']=site
     for p in item.data.polygons:p.use_smooth=(len(p.vertices)<=4 and abs(p.normal.z)<.88)
     item['source']=model['site']['source']
@@ -201,9 +255,12 @@ fill=bpy.data.objects.new('Soft fill',d);studio.objects.link(fill);fill.location
 if site=='inubosaki':
     c=camera('Structure detail',(146,-150,101),(2,.7,ground+10),112)
     overview=camera('Headland',(460,-448,410),(-75,32,6),584)
-else:
+elif site=='sunosaki':
     c=camera('Structure detail',(-121,-99,82),(0,0,ground+5),77)
     overview=camera('Headland',(-480,-420,386),(-50,-10,10),440)
+else:
+    c=camera('Observatory close',(-105,-116,54),(1,-11,8),90)
+    overview=camera('Bay cape',(-400,-445,335),(100,-20,0),520)
 scene.camera=c
 scene.render.engine='BLENDER_EEVEE_NEXT'
 scene.eevee.taa_render_samples=28
