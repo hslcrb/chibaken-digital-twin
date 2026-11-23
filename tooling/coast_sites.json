@@ -65,5 +65,18 @@
     "gridN": 181,
     "tileZoom": 15,
     "form": "Public trail segment near Choshi Marina; coastal station and sedimentary strata study"
+  },
+  {
+    "id": "niemonjima",
+    "name": "니에몬지마·후토미 해안",
+    "ja": "仁右衛門島・太海",
+    "longitude": 140.1044,
+    "latitude": 35.07655,
+    "heightM": null,
+    "source": "https://www.city.kamogawa.lg.jp/site/kamogawa-kanko/850.html",
+    "positionSource": "https://www.pref.chiba.lg.jp/kyouiku/bunkazai/bunkazai/p421-001.html",
+    "gridN": 181,
+    "tileZoom": 15,
+    "form": "Southern Bosō rocky island and Futomi shore; map study center"
   }
 ]
