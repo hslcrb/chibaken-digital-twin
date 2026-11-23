@@ -6,8 +6,9 @@ from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
 from coast_math import validate
+import katakai
 args=argparse.ArgumentParser()
-args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower'),required=True)
+args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 site=args.site
 model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
@@ -22,6 +23,9 @@ scene['study extent m']=model['radiusM']*2
 scene['model provenance']=('Reference point + published shell dimensions; plaza and facade detailing are interpreted.' if site=='porttower' else 'Official position + recorded tower height; exterior dimensions beyond that are inferred.')
 root=scene.collection
 terrain=bpy.data.collections.new('01 DEM coastal landscape');root.children.link(terrain)
+if site=='katakai':
+    scene['terrain source']='GSI DEM5A/DEM10B z14; shoreline traced from GSI standard tiles and checked against orthophotos'
+    scene['model provenance']='Field elevations + traced coastline; interpreted materials and surf. Not bathymetry.'
 towers=bpy.data.collections.new('02 Landmark exterior study');root.children.link(towers)
 studio=bpy.data.collections.new('99 Lighting & review cameras');root.children.link(studio)
 
@@ -217,6 +221,7 @@ if site=='porttower':
         oriented_box(0,-.73,z,.085,1.46,.08,patina)
 
 for name,finish in finishes.items():
+    if site=='katakai':continue
     if site=='porttower' and name==deck.name:continue
     if site=='sunosaki' and name in [patina.name,stone.name]:continue
     if site=='futtsu' and name in [glass.name,dark.name]:continue
@@ -263,6 +268,8 @@ for j,row in enumerate(cells):
         if alt is None:continue
         x=i*step-radius;y=j*step-radius
         ler[(i,j)]=len(lv);lv.append((x,y,alt))
+        if site=='katakai':
+            lc.append(katakai.ground_color(model,x,y,alt));continue
         neighbor=[cells[max(0,min(n-1,j+dy))][max(0,min(n-1,i+dx))] for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]]
         slope=max([abs(k-alt)/step for k in neighbor if k is not None]+[0])
         ridge=.5+.5*math.sin(x*.087+y*.132)*math.sin(y*.095-x*.046)
@@ -282,21 +289,24 @@ relief['sample_count']=len(lv)
 relief['landmark']=site
 # A generated plane under and beyond the DEM study window; not a bathymetric source.
 # The footprint mask is the land mesh, not the procedural color.
-wv=[];wc=[];wf=[];side=116;edge=1500
-for j in range(side):
-    y=-edge+j*2*edge/(side-1)
-    for i in range(side):
-        x=-edge+i*2*edge/(side-1)
-        ripple=.18*math.sin(x*.068+y*.092)+.08*math.sin(y*.17-x*.034)
-        wv.append((x,y,-.55+ripple))
-        k=.5+.5*math.sin(x*.010+y*.018)*math.sin(y*.019-x*.009)
-        wc.append((.015+.011*k,.104+.047*k,.137+.038*k))
-for j in range(side-1):
-    for i in range(side-1):
-        idx=j*side+i
-        wf.append((idx,idx+1,idx+side+1,idx+side))
-water=colored_mesh('Illustrative surface water',wv,wf,wc,.38)
-water['scope']='Decorative · no tides/swell prediction'
+if site=='katakai':
+    katakai.build(model,colored_mesh)
+else:
+    wv=[];wc=[];wf=[];side=116;edge=1500
+    for j in range(side):
+        y=-edge+j*2*edge/(side-1)
+        for i in range(side):
+            x=-edge+i*2*edge/(side-1)
+            ripple=.18*math.sin(x*.068+y*.092)+.08*math.sin(y*.17-x*.034)
+            wv.append((x,y,-.55+ripple))
+            k=.5+.5*math.sin(x*.010+y*.018)*math.sin(y*.019-x*.009)
+            wc.append((.015+.011*k,.104+.047*k,.137+.038*k))
+    for j in range(side-1):
+        for i in range(side-1):
+            idx=j*side+i
+            wf.append((idx,idx+1,idx+side+1,idx+side))
+    water=colored_mesh('Illustrative surface water',wv,wf,wc,.38)
+    water['scope']='Decorative · no tides/swell prediction'
 world=bpy.data.worlds.new('Marine sky');scene.world=world;world.use_nodes=True
 world.node_tree.nodes['Background'].inputs['Color'].default_value=(.20,.36,.49,1)
 world.node_tree.nodes['Background'].inputs['Strength'].default_value=.63
@@ -317,21 +327,38 @@ elif site=='sunosaki':
 elif site=='porttower':
     c=camera('Port Tower close',(-190,-260,109),(0,0,ground+67),231)
     overview=camera('Port Park from Tokyo Bay',(-440,-535,374),(29,25,ground+22),514)
+elif site=='katakai':
+    c=camera('Katakai from the Pacific',(569,-467,282),(118,-204,0),670)
+    overview=camera('Kujukuri overview',(794,-805,750),(113,-158,0),1080)
 else:
     c=camera('Observatory close',(-105,-116,54),(1,-11,8),90)
     overview=camera('Bay cape',(-400,-445,335),(100,-20,0),520)
 scene.camera=c
 scene.render.engine='BLENDER_EEVEE_NEXT'
-scene.eevee.taa_render_samples=28
+scene.eevee.taa_render_samples=18 if site=='katakai' else 28
 scene.render.resolution_x=1120;scene.render.resolution_y=780;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=88
 scene.view_settings.view_transform='AgX'
+if site=='katakai':
+    for name,scale,strength in [('Measured coastal terrain',2.7,.27),
+                                ('Chart-traced foreshore · reconstructed profile',3.1,.21),
+                                ('Katakai Pacific surf water',.38,.24)]:
+        mat=bpy.data.materials[name];nt=mat.node_tree
+        coord=nt.nodes.new('ShaderNodeTexCoord')
+        noise=nt.nodes.new('ShaderNodeTexNoise');noise.inputs['Scale'].default_value=scale
+        noise.inputs['Detail'].default_value=3
+        bump=nt.nodes.new('ShaderNodeBump');bump.inputs['Strength'].default_value=strength
+        bump.inputs['Distance'].default_value=.43 if name.startswith('Katakai Pacific') else .083
+        nt.links.new(coord.outputs['Object'],noise.inputs['Vector'])
+        nt.links.new(noise.outputs['Fac'],bump.inputs['Height'])
+        nt.links.new(bump.outputs['Normal'],nt.nodes['Principled BSDF'].inputs['Normal'])
 bpy.context.preferences.filepaths.save_version=0
 # Avoid embedding machine-local filenames in stills we ship to the public web.
-if site=='porttower':scene.render.use_stamp_filename=False
+scene.render.use_stamp_filename=False
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/coast'/f'{site}.blend'),compress=True)
 for o in list(terrain.objects)+list(towers.objects):o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb'),export_format='GLB',use_selection=True,export_extras=True)
-for cam,suffix in [(c,'tower'),(overview,'headland')]:
+close,far=('surf','overview') if site=='katakai' else ('tower','headland')
+for cam,suffix in [(c,close),(overview,far)]:
     scene.camera=cam;scene.render.filepath=str(ROOT/'docs/renders'/f'{site}-{suffix}.jpg')
     bpy.ops.render.render(write_still=True)
