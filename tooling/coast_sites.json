@@ -78,5 +78,18 @@
     "gridN": 181,
     "tileZoom": 15,
     "form": "Southern Bosō rocky island and Futomi shore; map study center"
+  },
+  {
+    "id": "tateyama",
+    "name": "다테야마만·유히 잔교",
+    "ja": "館山湾・館山夕日桟橋",
+    "longitude": 139.8548,
+    "latitude": 34.9896,
+    "heightM": null,
+    "source": "https://www.city.tateyama.chiba.jp/minato/page100023.html",
+    "positionSource": "https://www.mlit.go.jp/kankocho/cruise/jp/jp/pfs/pfs/area/area-pdf/03/03_22_01_tateyama.pdf",
+    "gridN": 181,
+    "tileZoom": 15,
+    "form": "Tateyama bay waterfront and a public pier; study center near Nagisa no Eki"
   }
 ]
