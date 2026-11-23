@@ -125,3 +125,35 @@ test('WorldCover classifications retain every and only N03 land cell',()=>{
   assert.match(surface.extras.source,/ESA WorldCover 2021/);
   assert.ok(gltf.meshes[surface.mesh].primitives[0].attributes.COLOR_0>=0);
 });
+
+test('both independently georeferenced lighthouse studies match their authoritative model heights',async()=>{
+  const input=read('tooling/coast_sites.json');
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  assert.deepEqual(input.map(i=>i.heightM),[31,15]);
+  for(const site of input){
+    const name=site.id;
+    const info=read('blender/coast/'+name+'-terrain.json');
+    const buffer=readFileSync(from('public/assets/coast/'+name+'.glb'));
+    assert.ok(buffer.length<=1_150_000);
+    assert.ok(statSync(from('blender/coast/'+name+'.blend')).size>500_000);
+    const scene=(await new GLTFLoader().parseAsync(buffer.buffer.slice(buffer.byteOffset,buffer.byteOffset+buffer.byteLength),'')).scene;
+    const tower=scene.children.filter(mesh=>mesh.userData.tower_height_m===site.heightM);
+    assert.ok(tower.length>3);
+    let top=-Infinity,base=Infinity;
+    for(const mesh of tower){
+      assert.equal(mesh.userData.source,site.source);
+      mesh.geometry.computeBoundingBox();
+      top=Math.max(top,mesh.geometry.boundingBox.max.y);
+      base=Math.min(base,mesh.geometry.boundingBox.min.y);
+    }
+    assert.ok(Math.abs(top-base-site.heightM)<.002);
+    assert.ok(Math.abs(base-info.groundAtTowerM)<.002);
+    assert.equal(info.provenance.gridSpacingM,12);
+    assert.equal(info.provenance.landCover.license,'CC BY 4.0');
+    assert.ok(info.cover.length===121 && info.cover[0].length===121);
+    const cells=info.cells.flat().filter(v=>v!==null);
+    const gsiCount=Object.values(info.provenance.sampleCounts).reduce((a,b)=>a+b);
+    assert.equal(cells.length,gsiCount);
+    assert.ok(scene.children.some(mesh=>mesh.userData.sample_count===gsiCount));
+  }
+});

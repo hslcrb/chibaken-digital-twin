@@ -33,3 +33,4 @@ footer{flex-wrap:wrap;font-size:.68rem;color:var(--muted)}footer a{text-decorati
 .marine-controls{border-top:1px solid var(--line);margin-top:.95rem;padding-top:.65rem}.marine-controls select:last-child{margin-bottom:.45rem}#marine-status{font-size:.69rem;color:#b6d5da}#marine-status:empty{display:none}
 
 footer .credit{flex-basis:100%;font-size:.62rem}
+.close-studies{display:flex;gap:.45rem .65rem;flex-wrap:wrap;align-items:center;font-size:.72rem;margin-top:.7rem;border-top:1px solid var(--line);padding-top:.55rem}.close-studies span{color:var(--muted)}.close-studies a{color:var(--mint);text-decoration:underline;text-underline-offset:.2rem}

@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base:'./', build:{rollupOptions:{output:{
+import { resolve } from 'node:path';
+export default defineConfig({ base:'./', build:{rollupOptions:{input:{atlas:resolve('index.html'),coast:resolve('coast.html')},output:{
   manualChunks(id){if(id.includes('/node_modules/three/'))return 'three'}
 }}}});
