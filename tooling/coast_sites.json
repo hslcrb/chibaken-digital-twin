@@ -1,0 +1,4 @@
+[
+  {"id":"inubosaki","name":"이누보사키 등대","ja":"犬吠埼灯台","longitude":140.8686111111111,"latitude":35.70777777777778,"heightM":31,"source":"https://www.kaiho.mlit.go.jp/03kanku/choshi/page_aton/aton_inubosaki.html","form":"tall brick cylinder, gallery, capped lantern room"},
+  {"id":"sunosaki","name":"스노사키 등대","ja":"洲埼灯台","longitude":139.75852055555556,"latitude":34.97582638888889,"heightM":15,"source":"https://www.bunka.go.jp/kindai/todai/027/index.html","form":"short circular tower and lantern, dentil crown, attached structure"}
+]
