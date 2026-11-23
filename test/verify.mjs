@@ -127,7 +127,7 @@ test('WorldCover classifications retain every and only N03 land cell',()=>{
 });
 
 test('both independently georeferenced lighthouse studies match their authoritative model heights',async()=>{
-  const input=read('tooling/coast_sites.json');
+  const input=read('tooling/coast_sites.json').filter(i=>!i.positionSource);
   const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
   assert.deepEqual(input.map(i=>i.heightM),[31,15]);
   for(const site of input){
@@ -173,4 +173,19 @@ test('city pilot uses three georeferenced PLATEAU source tiles and real exterior
   assert.ok(names.some(n=>n.startsWith('GSI')));
   assert.ok(names.some(n=>n.startsWith('PLATEAU_LoD2_roof')));
   assert.ok(names.some(n=>n.startsWith('PLATEAU_LoD1_wall')));
+});
+
+test('Futtsu public control point and 21.8m deck retain actual metre scale in the GLB',async()=>{
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const info=read('blender/coast/futtsu-terrain.json');
+  const file=readFileSync(from('public/assets/coast/futtsu.glb'));
+  assert.ok(file.length<1_350_000);
+  const gltf=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const deck=gltf.scene.children.find(m=>m.userData.deck_count===36);
+  assert.equal(deck.userData.deck_side_m,7);
+  assert.equal(deck.userData.anchor_role,'official north support');
+  assert.equal(deck.userData.position_reference,info.site.positionSource);
+  deck.geometry.computeBoundingBox();
+  assert.ok(Math.abs(deck.geometry.boundingBox.max.y-info.groundAtTowerM-21.8)<.001);
+  assert.equal(info.groundAtTowerM,1.94);
 });
