@@ -27,3 +27,5 @@ python -m unittest discover -s test
 **해양 2차 확장:** 도쿄만·태평양의 NOAA ETOPO 2022 수심, 반대편 연안, 해수면/해저 전환 및 다섯 연안 시점. [해양 개발기와 Blender 렌더](docs/MARINE.ko.md)
 
 지표의 숲·농경지·시가지는 [ESA WorldCover 분류와 재현 노트](docs/LANDCOVER.ko.md)를 참고하세요.
+
+**연안 확대:** [이누보사키 등대](https://twin.chibaken.rhee.life/coast.html?site=inubosaki) · [스노사키 등대](https://twin.chibaken.rhee.life/coast.html?site=sunosaki). 두 장면의 실제 스케일, 자료, 원본 Blender와 4컷 렌더는 [연안 상세 개발기](docs/COAST-DETAIL.ko.md)에 정리했습니다.
