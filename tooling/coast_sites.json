@@ -41,5 +41,16 @@
     "source": "https://www.chiba-porttower.com/guide.php",
     "positionSource": "https://linkdata.org/work/rdf1s9873i/Tower_japan.html",
     "form": "East-west 15.12 m and north-south 26.18 m rhombus, half-mirror exterior, roof mast"
+  },
+  {
+    "id": "katakai",
+    "name": "가타카이 중앙해안",
+    "ja": "片貝中央海岸",
+    "longitude": 140.4529,
+    "latitude": 35.5308,
+    "heightM": null,
+    "source": "https://99kankou.com/spot/212/",
+    "positionSource": "https://www.kujukuri.org/beach/kujukuri/katakai.html",
+    "form": "Open Pacific beach on the Kujukuri littoral; study origin, not a survey monument"
   }
 ]
