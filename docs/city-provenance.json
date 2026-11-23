@@ -1,0 +1,46 @@
+{
+  "source": "© 千葉市, Project PLATEAU, Chiba municipality CityGML 2024 v4.1 (modified)",
+  "files": {
+    "53403028": {
+      "url": "https://assets.cms.plateau.reearth.io/assets/9b/ac12c5-31d6-4957-8630-51fb3327d4a6/12100_chiba-shi_city_2024_citygml_1_op/udx/bldg/53403028_bldg_6697_op.gml",
+      "sha256": "9e7159d12f865eac0ba75e94aeda4bd622755a9fc2a9265c063578e2e71eb5c4",
+      "usableBuildings": 739
+    },
+    "53403038": {
+      "url": "https://assets.cms.plateau.reearth.io/assets/9b/ac12c5-31d6-4957-8630-51fb3327d4a6/12100_chiba-shi_city_2024_citygml_1_op/udx/bldg/53403038_bldg_6697_op.gml",
+      "sha256": "87e121f96be9e89c336598c4f7056ce480391571140a409f1119b8036e8a1887",
+      "usableBuildings": 2160
+    },
+    "53403039": {
+      "url": "https://assets.cms.plateau.reearth.io/assets/9b/ac12c5-31d6-4957-8630-51fb3327d4a6/12100_chiba-shi_city_2024_citygml_1_op/udx/bldg/53403039_bldg_6697_op.gml",
+      "sha256": "18350b6684b75dbe7ef45bbbc31a9a8a81d3846ac9bcbd699c6e6aa5aa141198",
+      "usableBuildings": 2004
+    }
+  },
+  "stats": {
+    "lod1": 4511,
+    "polygons": 55917,
+    "lod2": 392
+  },
+  "reference": [
+    140.10625,
+    35.6125
+  ],
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "metadata": {
+    "url": "https://assets.cms.plateau.reearth.io/assets/73/ce5b8d-3d5f-4118-b7d9-3ab028673a50/12100_chiba-shi_city_2024_citygml_1_op_metadata.zip",
+    "sha256": "9cd0f2c04d07576c226f9dce258f03bea9347e137a06748e905a6c9686f1d47c",
+    "record": "udx_12100_2024_op.xml, resourceConstraints"
+  },
+  "dem": {
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14568/6456.png": "6cb99e8f4bc06e0778f7ce5e56d5eb338e2e405df041020694ccde86d20f92db",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14568/6454.png": "6982b3bc68dc1004f039bcabf60cc647793298114ab75b5f37c261dd152e0673",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14568/6455.png": "998c08061cec43b699d6170a6ab2fb951ea07b2db295dc7478d4d767335cabdb",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14569/6456.png": "55a28923c246614978c9f181f4b6866cd74ee4e15d8a01796775963fe9defdab",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14569/6454.png": "a0840dc12a5ac157bc3ee912ab0870180924448b6136b42505f8c4fae3f26a41",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14569/6455.png": "20487040ca6d78f06d0eae23be20e4f0cf762c6c858a67c2254118b46dfde7cd",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14567/6456.png": "9d796a1b0260d51aa0f1dae9de7e38066808f3f0dfb4ac85de8fefc93507c991",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14567/6454.png": "b69a2657465b0f73ef8f5a807ffaa73650fded584f4219b5ba4b14bc7fb7f744",
+    "https://cyberjapandata.gsi.go.jp/xyz/dem_png/14/14567/6455.png": "893d766837bd808e82f79f2f21d6ea5e00ff70c8f9946166bc22d401a7d7fa82"
+  }
+}
