@@ -1,0 +1,72 @@
+{
+  "stats": {
+    "bounds": [
+      139.36,
+      34.57,
+      141.31,
+      36.22
+    ],
+    "grid": [
+      230,
+      224
+    ],
+    "wetCount": 32104,
+    "contextCount": 11275,
+    "wetMaxDepthM": 6503,
+    "nativeArcSeconds": 15,
+    "depthDisplayFactor": 2.5,
+    "probes": {
+      "tokyo-bay-inner": {
+        "position": [
+          139.92200873362447,
+          35.5614798206278
+        ],
+        "elevationM": -16.0
+      },
+      "uraga-channel": {
+        "position": [
+          139.78576419213974,
+          35.2285201793722
+        ],
+        "elevationM": -31.0
+      },
+      "kujukuri-offshore": {
+        "position": [
+          140.6968995633188,
+          35.369103139013454
+        ],
+        "elevationM": -65.0
+      },
+      "boso-southeast": {
+        "position": [
+          141.02899563318778,
+          34.79937219730942
+        ],
+        "elevationM": -2848.0
+      }
+    }
+  },
+  "source": {
+    "elevation": "https://www.ngdc.noaa.gov/mgg/global/relief/ETOPO2022/data/15s/15s_surface_elev_gtif/ETOPO_2022_v1_15s_N45E135_surface.tif",
+    "doi": "https://doi.org/10.25921/fd45-gt74",
+    "geoTiffSha256": "3bc9f9dd2d6403b20e8d2b9e0142ef41c6d0c8ed2c79bdbac4531bb09862308e",
+    "coastlines": {
+      "08": {
+        "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2025/N03-20250101_08_GML.zip",
+        "sha256": "cb60c106221b127131df97d32040c498e5c333de929e51e5859f917086fb0fca"
+      },
+      "12": {
+        "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2025/N03-20250101_12_GML.zip",
+        "sha256": "06c8f490bf5062234f9cbbdff078da6f67b405b3ee362ae0481c470f43356147"
+      },
+      "13": {
+        "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2025/N03-20250101_13_GML.zip",
+        "sha256": "e73a70ca903c5a37daba66158ee5de7c48bb7cd7d45f31f7fa4a178c9456702f"
+      },
+      "14": {
+        "url": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2025/N03-20250101_14_GML.zip",
+        "sha256": "1cf3c1ee08686de1e2685e5f81b9f0eaf6abb94bfffcd0811cc109c84b2e9fb4"
+      }
+    }
+  }
+}
