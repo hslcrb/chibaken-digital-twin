@@ -1,0 +1,17 @@
+{
+  "title": "ESA WorldCover 10 m 2021 v200",
+  "attribution": "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium",
+  "doi": "https://doi.org/10.5281/zenodo.7254221",
+  "license": "https://creativecommons.org/licenses/by/4.0/",
+  "method": "Categorical mode resampling to terrain grid; classes retained only where N03 terrain exists",
+  "tiles": {
+    "ESA_WorldCover_10m_2021_v200_N33E138_Map.tif": {
+      "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N33E138_Map.tif",
+      "sha256": "7620d61ccb858e552d077daafc9ce8edf04839c31adab322bae48aeebfbd369e"
+    },
+    "ESA_WorldCover_10m_2021_v200_N36E138_Map.tif": {
+      "url": "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E138_Map.tif",
+      "sha256": "73cbc027db3397746990e9c95be3ae45e1b461a33add4a29a04252700add9115"
+    }
+  }
+}
