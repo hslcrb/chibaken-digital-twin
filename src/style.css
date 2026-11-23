@@ -23,6 +23,7 @@ button{cursor:pointer}.check{display:flex;align-items:center;gap:.25rem}input{ac
 #detail:empty{display:none}
 .map{position:relative;min-height:360px;min-width:0;background:#183740;overflow:hidden}
 #viewport{position:absolute;inset:0;touch-action:none}.map canvas{display:block;width:100%;height:100%}
+#terrain-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#203743}
 .status{position:absolute;left:1rem;top:.35rem;background:#091a1e;color:var(--ink);padding:.25rem .55rem;border-radius:.35rem;font-size:.74rem;pointer-events:none}
 .status:empty{display:none}
 .legend{position:absolute;bottom:.8rem;right:.85rem;display:flex;flex-wrap:wrap;align-items:center;gap:.7rem;font-size:.65rem;background:#091a1e;color:var(--muted);border:1px solid var(--line);border-radius:.5rem;padding:.4rem .6rem;pointer-events:none}

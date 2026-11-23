@@ -58,3 +58,20 @@ test('optional MLIT passenger rail is separate from the base GLB and has two ver
   assert.ok(input.routes.every(n=>n.line && n.operator && n.parts.length));
   assert.ok(input.stations.some(n=>n.name==='成田空港'));
 });
+
+test('the actual Three.js loader opens the terrain and rail GLBs', async () => {
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const parse=(buf)=>new GLTFLoader().parseAsync(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.byteLength),'');
+  const regular=await parse(b);
+  assert.equal(regular.scene.getObjectByName('ChibaTerrain').isMesh,true);
+  const rail=await parse(readFileSync(from('public/assets/chiba-rail.glb')));
+  assert.equal(rail.scene.getObjectByName('RailLines').isMesh,true);
+});
+
+test('no-WebGL fallback is a bundled Blender still, not a runtime API',()=>{
+  assert.ok(statSync(from('public/assets/chiba-overview.jpg')).size>30_000);
+  const html=readFileSync(from('index.html'),'utf8');
+  const main=readFileSync(from('src/main.ts'),'utf8');
+  assert.match(html,/<img id="terrain-preview" hidden/);
+  assert.match(main,/\.catch\(error\s*=>\s*\{[\s\S]*preview\.hidden=false/);
+});

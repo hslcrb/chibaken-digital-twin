@@ -6,6 +6,9 @@ import('./atlas').then(({mountAtlas})=>mountAtlas({
   reset:element<HTMLButtonElement>('reset'),outlines:element<HTMLInputElement>('outlines'),rail:element<HTMLInputElement>('rail'),
   detail:element<HTMLParagraphElement>('detail'),status,
 })).catch(error=>{
-  status.textContent='3D 지도를 열지 못했습니다. WebGL 2를 지원하는 브라우저에서 새로고침해 주세요.';
+  const preview=element<HTMLImageElement>('terrain-preview');
+  preview.src=import.meta.env.BASE_URL+'assets/chiba-overview.jpg';
+  preview.hidden=false;
+  status.textContent='3D 지도를 열지 못해 Blender 전경을 표시합니다. 3D 탐색에는 WebGL 2가 필요합니다.';
   console.error('Chiba terrain loading failed:',error);
 });
