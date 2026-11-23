@@ -392,3 +392,40 @@ test('Niemonjima preserves measured island relief and terrain gaps beside separa
   assert.ok(statSync(from('blender/coast/niemonjima.blend')).size>300_000);
   assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/niemonjima-island.jpg'))));
 });
+
+test('Tateyama terrain is measured; public pier follows its traced T junction, independent of seawater',async()=>{
+  const id='tateyama', root='public/assets/coast/'+id;
+  const data=read('blender/coast/'+id+'-terrain.json');
+  assert.equal(data.provenance.gridSpacingM,8);
+  assert.deepEqual(data.provenance.sampleCounts,{dem5a_png:18775,dem_png:0});
+  assert.equal(data.cells.flat().filter(z=>z===null).length,13986);
+  assert.ok(data.provenance.shoreStudy.sourceTiles.some(t=>/seamlessphoto/.test(t.url)&&/^[0-9a-f]{64}$/.test(t.sha256)));
+  assert.equal(data.pier.length,3);
+  assert.equal(data.buildingMassing.length,492);
+  assert.equal(data.pier[2].length,2);
+  const byte=readFileSync(from(root+'.glb'));
+  assert.equal(byte.readUInt32LE(8),byte.length);
+  assert.ok(byte.length<3_300_000);
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene}=await new GLTFLoader().parseAsync(byte.buffer.slice(byte.byteOffset,byte.byteOffset+byte.byteLength),'');
+  const land=scene.children.find(o=>o.userData.sample_count===18775&&o.userData.landmark===id);
+  const p=land?.geometry.getAttribute('position');
+  assert.ok(p.count>18000);
+  for(let i=0;i<p.count;i++){
+    const x=Math.round((p.getX(i)+720)/8),y=Math.round((-p.getZ(i)+720)/8);
+    assert.ok(Number.isFinite(data.cells[y][x])&&Math.abs(data.cells[y][x]-p.getY(i))<.0001);
+  }
+  const deck=scene.children.find(o=>o.userData.pier_trace_sections===3);
+  assert.ok(deck?.isMesh);
+  assert.equal(deck.userData.official_road_to_tip_m,500);
+  const points=deck.geometry.getAttribute('position');
+  for(const [x,y] of data.pier.flat()) {
+    assert.ok(Array.from({length:points.count},(_,i)=>Math.hypot(points.getX(i)-x,points.getZ(i)+y))
+      .some(dist=>dist<6.5),'traced endpoint missing from actual GLB');
+  }
+  assert.ok(scene.children.some(o=>o.userData.scope?.includes('not bathymetry')&&o!==deck));
+  const urban=scene.children.find(o=>o.userData.mapped_building_masses>400);
+  assert.ok(urban?.isMesh&&urban.userData.mapped_building_masses<=data.buildingMassing.length);
+  for(const page of ['index.html','coast.html'])assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=tateyama/);
+  assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/tateyama-pier.jpg'))));
+});

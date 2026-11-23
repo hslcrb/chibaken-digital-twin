@@ -39,3 +39,5 @@ python -m unittest discover -s test
 [뵤부가우라 해식 절벽 3D](https://twin.chibaken.rhee.life/coast.html?site=byobugaura): 조시 마리나 서쪽 절벽의 실제 표고와 지층 외관을 살펴볼 수 있습니다. [개발기와 Blender 스틸](docs/BYOBUGAURA.ko.md).
 
 [니에몬지마·후토미 3D](https://twin.chibaken.rhee.life/coast.html?site=niemonjima): 보소반도 남쪽의 암반 섬, 후토미와 이어지는 바닷길을 실제 표고 위에 모델링했습니다. [출처·개발기와 Blender 스틸 2장](docs/NIEMONJIMA.ko.md).
+
+[다테야마만·유히 잔교 3D](https://twin.chibaken.rhee.life/coast.html?site=tateyama): 도쿄만 입구 쪽 잔교의 T자 평면과 방파제, 보소반도 남서안의 해변을 8m 표본 표고에서 봅니다. [개발기·자료·Blender 렌더](docs/TATEYAMA.ko.md).
