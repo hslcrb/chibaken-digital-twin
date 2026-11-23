@@ -1,0 +1,219 @@
+"""Model the measured-height exterior and site terrain in metres."""
+import argparse, json, math, sys
+from pathlib import Path
+import bpy
+from mathutils import Vector
+ROOT=Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(ROOT/'tooling'))
+from coast_math import validate
+args=argparse.ArgumentParser()
+args.add_argument('--site',choices=('inubosaki','sunosaki'),required=True)
+args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
+site=args.site
+model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
+ground=validate(model['cells'])
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene=bpy.context.scene
+scene.name=model['site']['ja']
+scene.unit_settings.system='METRIC'
+scene['site reference']=model['site']['source']
+scene['terrain source']='GSI DEM5A + DEM10B z14, 12m sampling; ESA WorldCover 2021 for land colors'
+scene['study extent m']=model['radiusM']*2
+scene['model provenance']='Official position + recorded tower height; exterior dimensions beyond that are inferred.'
+root=scene.collection
+terrain=bpy.data.collections.new('01 DEM coastal landscape');root.children.link(terrain)
+towers=bpy.data.collections.new('02 Lighthouse exterior study');root.children.link(towers)
+studio=bpy.data.collections.new('99 Lighting & review cameras');root.children.link(studio)
+
+def mater(name,rgb,roughness,metallic=0):
+    m=bpy.data.materials.new(name);m.diffuse_color=(*rgb,1)
+    m.use_nodes=True;n=m.node_tree.nodes.get('Principled BSDF')
+    n.inputs['Base Color'].default_value=(*rgb,1)
+    n.inputs['Roughness'].default_value=roughness;n.inputs['Metallic'].default_value=metallic
+    return m
+white=mater('Light masonry',(.82,.81,.73),.65)
+trim=mater('Exterior painted trim',(.90,.89,.83),.54)
+glass=mater('Lantern blue-gray glazing',(.095,.215,.251),.23,.26)
+dark=mater('Painted iron door',(.054,.086,.090),.46,.16)
+patina=mater('Roof patina',(.435,.477,.454),.42,.21)
+stone=mater('Stone plinth',(.25,.26,.22),.82)
+
+def mesh(name,vertices,faces,material,collection):
+    data=bpy.data.meshes.new(name)
+    data.from_pydata(vertices,[],faces);data.update()
+    item=bpy.data.objects.new(name,data);collection.objects.link(item)
+    item.data.materials.append(material)
+    return item
+
+def batched(name,collection,material):
+    geometry=[[],[]]
+    def add(v,f):
+        k=len(geometry[0]);geometry[0].extend(v);geometry[1].extend(tuple(k+i for i in a) for a in f)
+    def finish():
+        return mesh(name,*geometry,material,collection)
+    return add,finish
+adds={};finishes={}
+for m in [white,trim,glass,dark,patina,stone]:
+    add,finish=batched(m.name,towers,m);adds[m.name]=add;finishes[m.name]=finish
+
+def mesh_to_mat(v,f,m):
+    adds[m.name](v,f)
+
+def lathe(profile,m,x=0,y=0,n=50):
+    # The bottom of the tower is exactly the measured DEM sample.
+    verts=[(x+r*math.cos(i*2*math.pi/n),y+r*math.sin(i*2*math.pi/n),ground+z) for z,r in profile for i in range(n)]
+    faces=[tuple(reversed(range(n)))]
+    for j in range(len(profile)-1):
+        for i in range(n):
+            q=(i+1)%n;k=j*n
+            faces.append((k+i,k+q,k+n+q,k+n+i))
+    faces.append(tuple((len(profile)-1)*n+i for i in range(n)))
+    mesh_to_mat(verts,faces,m)
+
+def oriented_box(x,y,z,dx,dy,dz,m,heading=0):
+    c,s=math.cos(heading),math.sin(heading)
+    p=[(x+(i-.5)*dx*c-(j-.5)*dy*s,y+(i-.5)*dx*s+(j-.5)*dy*c,ground+z+k*dz) for k in (0,1) for j in (0,1) for i in (0,1)]
+    mesh_to_mat(p,[(0,2,3,1),(0,1,5,4),(1,3,7,5),(3,2,6,7),(2,0,4,6),(4,5,7,6)],m)
+
+def radial_box(angle,r,z,d0,d1,d2,m):
+    oriented_box(math.cos(angle)*r,math.sin(angle)*r,z,d0,d1,d2,m,angle)
+def crown(z,radius):
+    lathe([(z,radius-.12),(z+.18,radius),(z+.65,radius),(z+.73,radius-.105)],trim)
+def rail(z,radius,count=30):
+    for k in range(count):
+        radial_box(k*math.tau/count,radius,z,.045,.045,1.1,trim)
+    for h in [z+.52,z+1.06]:
+        nr=64
+        vs=[(r*math.cos(i*math.tau/nr),r*math.sin(i*math.tau/nr),ground+h+k*.045)
+            for k in (0,1) for r in [radius-.027,radius+.027] for i in range(nr)]
+        fs=[]
+        for i in range(nr):
+            j=(i+1)%nr
+            fs.extend([(i,j,j+nr,i+nr),(i+nr,j+nr,j+nr*3,i+nr*3),
+                       (i+nr*3,j+nr*3,j+nr*2,i+nr*2),(i+nr*2,j+nr*2,j,i)])
+        mesh_to_mat(vs,fs,trim)
+
+if site=='inubosaki':
+    lathe([(0,4.9),(.2,4.9),(.45,4.62),(1.05,4.62)],stone)
+    lathe([(.3,4.47),(.78,4.45),(5.,4.16),(15,3.6),(23.7,3.09),(24.33,3.0)],white)
+    crown(23.82,3.74)
+    lathe([(24.55,3.22),(25.07,2.92),(25.45,2.75)],trim)
+    rail(24.56,3.54)
+    lathe([(25.40,2.52),(25.68,2.47),(28.98,2.34)],glass,n=48)
+    for i in range(14):
+        radial_box(i*math.tau/14,2.42,25.51,.12,.13,3.48,trim)
+    crown(28.76,2.62)
+    lathe([(29.35,2.54),(29.52,2.48),(29.96,2.),(30.37,1.24),(30.62,.63),(30.78,.16),(31,.09)],patina)
+    radial_box(math.radians(-65),4.42,.53,.19,1.62,2.89,dark)
+    for j,a in [(7.6,-34),(12.5,56),(16.2,170),(21.2,-118)]:
+        radial_box(math.radians(a),4.17-(j-5)*.063,j,.14,.71,1.20,glass)
+else:
+    lathe([(0,3.1),(.27,3.05),(2.5,2.85),(8.98,2.67),(9.5,2.61)],white)
+    for i in range(28):
+        radial_box(i*math.tau/28,2.68,8.65,.47,.28,.82,trim)
+    crown(9.12,3.4)
+    rail(9.88,3.22,count=24)
+    lathe([(9.65,2.31),(10.10,2.15),(12.93,2.06)],glass,n=48)
+    for i in range(12):radial_box(i*math.tau/12,2.12,9.78,.1,.11,3.33,trim)
+    crown(12.76,2.3)
+    lathe([(13.31,2.2),(13.5,2.12),(14.21,1.67),(14.61,.73),(14.81,.25),(15,.09)],trim)
+    radial_box(math.radians(-74),3.02,.39,.17,1.10,2.2,dark)
+    oriented_box(-4.35,1.17,0,7.4,4.25,3.22,white,.19)
+    oriented_box(-4.35,1.17,3.17,7.6,4.43,.34,trim,.19)
+    oriented_box(-5.5,-.8,.86,1.04,.16,1.13,glass,.19)
+
+for name,finish in finishes.items():
+    if site=='sunosaki' and name in [patina.name,stone.name]:continue
+    item=finish()
+    item['landmark']=site
+    for p in item.data.polygons:p.use_smooth=(len(p.vertices)<=4 and abs(p.normal.z)<.88)
+    item['source']=model['site']['source']
+    item['tower_height_m']=model['site']['heightM']
+
+def colored_mesh(name,v,f,c,rough):
+    m=mater(name,(1,1,1),rough)
+    nt=m.node_tree;n=nt.nodes.new('ShaderNodeVertexColor');n.layer_name='Col';nt.links.new(n.outputs['Color'],nt.nodes.get('Principled BSDF').inputs['Base Color'])
+    obj=mesh(name,v,f,m,terrain);attr=obj.data.color_attributes.new(name='Col',type='BYTE_COLOR',domain='POINT')
+    for dst,rgb in zip(attr.data,c,strict=True):dst.color=(*rgb,1)
+    for poly in obj.data.polygons:poly.use_smooth=True
+    return obj
+cells=model['cells'];n=model['gridN'];radius=model['radiusM'];step=radius*2/(n-1)
+palette={
+  10:(.075,.154,.073), # Trees.
+  20:(.18,.245,.076), 30:(.13,.235,.10), 40:(.286,.31,.134),
+  50:(.267,.285,.276), # Built-up, not textured building footprints.
+  60:(.37,.323,.247), 80:(.246,.301,.23), 90:(.236,.301,.127),
+  95:(.108,.203,.12), 100:(.192,.239,.119),
+}
+cover=model.get('cover')
+# Do not stretch or visually amplify DEM or tower within a close-up scene.
+lv=[];lc=[];ler={};land_faces=[]
+for j,row in enumerate(cells):
+    for i,alt in enumerate(row):
+        if alt is None:continue
+        x=i*step-radius;y=j*step-radius
+        ler[(i,j)]=len(lv);lv.append((x,y,alt))
+        neighbor=[cells[max(0,min(n-1,j+dy))][max(0,min(n-1,i+dx))] for dx,dy in [(1,0),(-1,0),(0,1),(0,-1)]]
+        slope=max([abs(k-alt)/step for k in neighbor if k is not None]+[0])
+        ridge=.5+.5*math.sin(x*.087+y*.132)*math.sin(y*.095-x*.046)
+        sand=max(0,1-alt/10)
+        cliff=max(0,min(1,(slope-.25)*1.4))
+        klass=cover[j][i] if cover else None
+        g=tuple(c*(.9+.14*ridge) for c in palette.get(klass,(.138,.254,.117)))
+        rock=(.265,.246,.183)
+        base=tuple(a+(b-a)*cliff for a,b in zip(g,rock))
+        lc.append(tuple(a+(b-a)*sand*(.12 if klass in (10,50) else .4) for a,b in zip(base,(.39,.33,.217))))
+for j in range(n-1):
+    for i in range(n-1):
+        ns=[ler[e] for e in [(i,j),(i+1,j),(i+1,j+1),(i,j+1)] if e in ler]
+        if len(ns)>=3:land_faces.append(ns)
+relief=colored_mesh('Measured coastal terrain',lv,land_faces,lc,.96)
+relief['sample_count']=len(lv)
+relief['landmark']=site
+# A generated plane under and beyond the DEM study window; not a bathymetric source.
+# The footprint mask is the land mesh, not the procedural color.
+wv=[];wc=[];wf=[];side=116;edge=1500
+for j in range(side):
+    y=-edge+j*2*edge/(side-1)
+    for i in range(side):
+        x=-edge+i*2*edge/(side-1)
+        ripple=.18*math.sin(x*.068+y*.092)+.08*math.sin(y*.17-x*.034)
+        wv.append((x,y,-.55+ripple))
+        k=.5+.5*math.sin(x*.010+y*.018)*math.sin(y*.019-x*.009)
+        wc.append((.015+.011*k,.104+.047*k,.137+.038*k))
+for j in range(side-1):
+    for i in range(side-1):
+        idx=j*side+i
+        wf.append((idx,idx+1,idx+side+1,idx+side))
+water=colored_mesh('Illustrative surface water',wv,wf,wc,.38)
+water['scope']='Decorative · no tides/swell prediction'
+world=bpy.data.worlds.new('Marine sky');scene.world=world;world.use_nodes=True
+world.node_tree.nodes['Background'].inputs['Color'].default_value=(.20,.36,.49,1)
+world.node_tree.nodes['Background'].inputs['Strength'].default_value=.63
+def track(o,p):o.rotation_euler=(Vector(p)-o.location).to_track_quat('-Z','Y').to_euler()
+def camera(name,pos,target,scale):
+    d=bpy.data.cameras.new(name);d.type='ORTHO';d.ortho_scale=scale;d.clip_end=4400
+    o=bpy.data.objects.new(name,d);studio.objects.link(o);o.location=pos;track(o,target);return o
+d=bpy.data.lights.new('Afternoon sun','SUN');d.energy=2.8;d.angle=.2
+sun=bpy.data.objects.new('Afternoon sun',d);studio.objects.link(sun);sun.location=(-200,-170,190);track(sun,(0,0,0))
+d=bpy.data.lights.new('Soft fill','SUN');d.energy=.72;d.angle=.25
+fill=bpy.data.objects.new('Soft fill',d);studio.objects.link(fill);fill.location=(160,120,190);track(fill,(0,0,0))
+if site=='inubosaki':
+    c=camera('Structure detail',(146,-150,101),(2,.7,ground+10),112)
+    overview=camera('Headland',(460,-448,410),(-75,32,6),584)
+else:
+    c=camera('Structure detail',(-121,-99,82),(0,0,ground+5),77)
+    overview=camera('Headland',(-480,-420,386),(-50,-10,10),440)
+scene.camera=c
+scene.render.engine='BLENDER_EEVEE_NEXT'
+scene.eevee.taa_render_samples=28
+scene.render.resolution_x=1120;scene.render.resolution_y=780;scene.render.resolution_percentage=100
+scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=88
+scene.view_settings.view_transform='AgX'
+bpy.context.preferences.filepaths.save_version=0
+bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/coast'/f'{site}.blend'),compress=True)
+for o in list(terrain.objects)+list(towers.objects):o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb'),export_format='GLB',use_selection=True,export_extras=True)
+for cam,suffix in [(c,'tower'),(overview,'headland')]:
+    scene.camera=cam;scene.render.filepath=str(ROOT/'docs/renders'/f'{site}-{suffix}.jpg')
+    bpy.ops.render.render(write_still=True)
