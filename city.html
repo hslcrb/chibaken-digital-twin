@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#091a1e">
+<meta name="description" content="일본 치바시의 2024년 PLATEAU 공개 도시 모델을 세 타일에서 열어 보는 3D 연구">
+<title>치바 도심·항만 3D | 千葉市</title></head>
+<body>
+<header class="mast"><a href="./"><span aria-hidden="true">◩</span> RHEE <b>/</b> 地形</a><span class="edition"><i></i> CHIBA / CITY</span></header>
+<main>
+<section class="panel" aria-labelledby="title">
+<p class="eyebrow">PUBLIC CITY MODEL</p>
+<h1 id="title">千葉市 <span>치바 도심·항만</span></h1>
+<p class="intro">치바시가 공개한 2024년 도시 모델 가운데 세 타일을 실제 미터 단위로 열어 봅니다. 건물이 비어 있는 부분은 이번 샘플의 범위 밖입니다.</p>
+<div class="facts"><div><b>3</b><small>원본 타일</small></div><div><b>4,903</b><small>건물 모델</small></div><div><b>1×</b><small>높이 과장 없음</small></div></div>
+<div class="actions"><button type="button" id="open-city">3D 열기</button><button type="button" id="city-overview" disabled>조감</button><button type="button" id="city-detail" disabled>도심 확대</button></div>
+<p class="hint">드래그로 회전 · 마우스 휠이나 두 손가락으로 확대</p>
+<p><a href="./">← 치바현 전역 지도</a></p>
+</section>
+<section class="map" aria-label="치바 도심 3D">
+<div id="viewport" tabindex="0" aria-label="도심 3D 화면. +/- 키로 확대 축소할 수 있습니다."></div>
+<img id="terrain-preview" src="./assets/city/chiba-centre.jpg" alt="치바역·항만 일부의 공공 건물 모델 Blender 렌더" width="1270" height="940">
+<p class="status" id="status" role="status"></p>
+<div class="legend">선택한 타일만 재현 · 재질은 시각화용</div>
+</section>
+</main>
+<footer>비공식 지형 연구 · <a href="https://www.city.chiba.jp/toshi/toshi/keikaku/202505plateau.html">千葉市 3D都市モデル</a> / Project PLATEAU · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> (가공) · <a href="https://maps.gsi.go.jp/development/demtile.html">地理院タイル</a> · <a href="https://github.com/hslcrb/chibaken-digital-twin/blob/main/docs/CITY.ko.md">개발기</a></footer>
+<script type="module" src="/src/city-entry.ts"></script>
+</body>
+</html>

@@ -157,3 +157,20 @@ test('both independently georeferenced lighthouse studies match their authoritat
     assert.ok(scene.children.some(mesh=>mesh.userData.sample_count===gsiCount));
   }
 });
+
+test('city pilot uses three georeferenced PLATEAU source tiles and real exterior geometry',async()=>{
+  const provenance=read('docs/city-provenance.json');
+  assert.equal(Object.keys(provenance.files).length,3);
+  assert.equal(provenance.stats.lod1+provenance.stats.lod2,4903);
+  assert.equal(provenance.stats.lod2,392);
+  const city=readFileSync(from('public/assets/city/chiba-centre.glb'));
+  assert.equal(city.readUInt32LE(8),city.length);
+  assert.ok(city.length<8_000_000);
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+  const gltf=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(city.buffer.slice(city.byteOffset,city.byteOffset+city.byteLength),'');
+  const names=gltf.scene.children.map(o=>o.name);
+  assert.ok(names.some(n=>n.startsWith('GSI')));
+  assert.ok(names.some(n=>n.startsWith('PLATEAU_LoD2_roof')));
+  assert.ok(names.some(n=>n.startsWith('PLATEAU_LoD1_wall')));
+});
