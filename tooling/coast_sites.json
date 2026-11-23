@@ -52,5 +52,18 @@
     "source": "https://99kankou.com/spot/212/",
     "positionSource": "https://www.kujukuri.org/beach/kujukuri/katakai.html",
     "form": "Open Pacific beach on the Kujukuri littoral; study origin, not a survey monument"
+  },
+  {
+    "id": "byobugaura",
+    "name": "뵤부가우라 해식 절벽",
+    "ja": "屏風ケ浦",
+    "longitude": 140.8299,
+    "latitude": 35.7141,
+    "heightM": null,
+    "source": "https://www.choshi-geopark.jp/geosite/22/index.html",
+    "positionSource": "https://www.city.choshi.chiba.jp/edu/sg-guide/page210147.html",
+    "gridN": 181,
+    "tileZoom": 15,
+    "form": "Public trail segment near Choshi Marina; coastal station and sedimentary strata study"
   }
 ]

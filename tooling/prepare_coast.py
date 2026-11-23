@@ -11,9 +11,9 @@ TILE='https://cyberjapandata.gsi.go.jp/xyz'
 RADIUS=720
 N=121
 LAYER=('dem5a_png','dem_png')
-def get(layer,x,y,root):
-    url=f'{TILE}/{layer}/{ZOOM}/{x}/{y}.png'
-    path=root/f'{layer}-{x}-{y}.png'
+def get(layer,x,y,root,zoom):
+    url=f'{TILE}/{layer}/{zoom}/{x}/{y}.png'
+    path=root/(f'{layer}-{x}-{y}.png' if zoom==ZOOM else f'{layer}-{zoom}-{x}-{y}.png')
     for i in range(3):
         try:
             if not path.exists():
@@ -34,12 +34,13 @@ def main(cache,only=None):
     cache.mkdir(parents=True,exist_ok=True)
     for site in json.loads((PATH/'tooling/coast_sites.json').read_text()):
         if only and site["id"] != only:continue
-        lon,lat=grid_extent(site['longitude'],site['latitude'],RADIUS,N)
-        ix=[tile_pixel(x,lat[0],ZOOM)[0] for x in lon]
-        iy=[tile_pixel(lon[0],y,ZOOM)[1] for y in lat]
+        n,zoom=site.get('gridN',N),site.get('tileZoom',ZOOM)
+        lon,lat=grid_extent(site['longitude'],site['latitude'],RADIUS,n)
+        ix=[tile_pixel(x,lat[0],zoom)[0] for x in lon]
+        iy=[tile_pixel(lon[0],y,zoom)[1] for y in lat]
         keys=[(l,x,y) for l in LAYER for x in sorted({x//256 for x in ix}) for y in sorted({y//256 for y in iy})]
         with ThreadPoolExecutor(max_workers=8) as p:
-            parts=dict(zip(keys,p.map(lambda k:get(*k,cache),keys),strict=True))
+            parts=dict(zip(keys,p.map(lambda k:get(*k,cache,zoom),keys),strict=True))
         cells=[];counts={l:0 for l in LAYER}
         for y in iy:
             row=[]
@@ -54,8 +55,8 @@ def main(cache,only=None):
                 row.append(value)
             cells.append(row)
         z0=validate(cells)
-        asset={'id':site['id'],'site':site,'gridN':N,'radiusM':RADIUS,'groundAtTowerM':z0,'cells':cells,
-              'provenance':{'tileZoom':ZOOM,'gridSpacingM':2*RADIUS/(N-1),'sampleCounts':counts,
+        asset={'id':site['id'],'site':site,'gridN':n,'radiusM':RADIUS,'groundAtTowerM':z0,'cells':cells,
+              'provenance':{'tileZoom':zoom,'gridSpacingM':2*RADIUS/(n-1),'sampleCounts':counts,
                             'layers':LAYER,'tileRecords':[v[1] for v in parts.values()]}}
         (PATH/'blender/coast'/f"{site['id']}-terrain.json").write_text(json.dumps(asset,ensure_ascii=False,separators=(',',':'))+'\n')
         print(site['id'],z0,counts)
