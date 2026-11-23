@@ -9,8 +9,9 @@ from coast_math import validate
 import katakai
 import byobugaura
 import niemonjima
+import tateyama
 args=argparse.ArgumentParser()
-args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima'),required=True)
+args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 site=args.site
 model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
@@ -34,6 +35,9 @@ if site=='byobugaura':
 if site=='niemonjima':
     scene['terrain source']='GSI DEM5A/DEM10B z15; GSI standard map shoreline and harbor traces.'
     scene['model provenance']='Measured land only. Visual rock ledges and water are separate from DEM and are not navigation data.'
+if site=='tateyama':
+    scene['terrain source']='GSI DEM5A z15 resampled every 8m; GSI standard map and aerial trace at z16.'
+    scene['model provenance']='Measured land, mapped pier in plan, approximated public exterior and water without bathymetry.'
 towers=bpy.data.collections.new('02 Landmark exterior study');root.children.link(towers)
 studio=bpy.data.collections.new('99 Lighting & review cameras');root.children.link(studio)
 
@@ -229,7 +233,7 @@ if site=='porttower':
         oriented_box(0,-.73,z,.085,1.46,.08,patina)
 
 for name,finish in finishes.items():
-    if site in ('katakai','byobugaura','niemonjima'):continue
+    if site in ('katakai','byobugaura','niemonjima','tateyama'):continue
     if site=='porttower' and name==deck.name:continue
     if site=='sunosaki' and name in [patina.name,stone.name]:continue
     if site=='futtsu' and name in [glass.name,dark.name]:continue
@@ -284,6 +288,8 @@ for j,row in enumerate(cells):
             lc.append(byobugaura.ground_color(model,x,y,alt,slope));continue
         if site=='niemonjima':
             lc.append(niemonjima.ground_color(model,x,y,alt,slope));continue
+        if site=='tateyama':
+            lc.append(tateyama.ground_color(model,x,y,alt));continue
         ridge=.5+.5*math.sin(x*.087+y*.132)*math.sin(y*.095-x*.046)
         sand=max(0,1-alt/10)
         cliff=max(0,min(1,(slope-.25)*1.4))
@@ -308,6 +314,8 @@ elif site=='byobugaura':
     byobugaura.build(model,colored_mesh)
 elif site=='niemonjima':
     niemonjima.build(model,colored_mesh)
+elif site=='tateyama':
+    tateyama.build(model,colored_mesh)
 else:
     wv=[];wc=[];wf=[];side=116;edge=1500
     for j in range(side):
@@ -353,12 +361,15 @@ elif site=='byobugaura':
 elif site=='niemonjima':
     c=camera('Niemonjima coastal rock shore',(299,-383,205),(-8,28,9),547)
     overview=camera('Niemonjima and the Futomi channel',(441,-540,372),(-146,108,9),874)
+elif site=='tateyama':
+    c=camera('Tateyama Sunset Pier from the bay',(-684,-460,289),(-101,135,2),765)
+    overview=camera('Tateyama Bay waterfront',(-765,818,585),(-130,88,4),1000)
 else:
     c=camera('Observatory close',(-105,-116,54),(1,-11,8),90)
     overview=camera('Bay cape',(-400,-445,335),(100,-20,0),520)
 scene.camera=c
 scene.render.engine='BLENDER_EEVEE_NEXT'
-scene.eevee.taa_render_samples=20 if site in ('katakai','byobugaura','niemonjima') else 28
+scene.eevee.taa_render_samples=20 if site in ('katakai','byobugaura','niemonjima','tateyama') else 28
 scene.render.resolution_x=1120;scene.render.resolution_y=780;scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=88
 scene.view_settings.view_transform='AgX'
@@ -402,7 +413,7 @@ for o in list(terrain.objects)+list(towers.objects):o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb'),export_format='GLB',use_selection=True,export_extras=True)
 close,far={'katakai':('surf','overview'),
            'byobugaura':('strata','overview'),
-           'niemonjima':('island','overview')}.get(site,('tower','headland'))
+           'niemonjima':('island','overview'), 'tateyama':('pier','overview')}.get(site,('tower','headland'))
 for cam,suffix in [(c,close),(overview,far)]:
     scene.camera=cam;scene.render.filepath=str(ROOT/'docs/renders'/f'{site}-{suffix}.jpg')
     bpy.ops.render.render(write_still=True)
