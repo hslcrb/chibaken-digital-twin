@@ -75,3 +75,31 @@ test('no-WebGL fallback is a bundled Blender still, not a runtime API',()=>{
   assert.match(html,/<img id="terrain-preview" hidden/);
   assert.match(main,/\.catch\(error\s*=>\s*\{[\s\S]*preview\.hidden=false/);
 });
+
+test('georeferenced ocean samples distinguish shallow Tokyo Bay from the offshore Pacific', ()=>{
+  const sea=read('blender/chiba-marine.json');
+  const {grid,wetCount,contextCount,probes,bounds,nativeArcSeconds}=sea.stats;
+  assert.equal(nativeArcSeconds,15);
+  assert.equal(sea.lon.length,grid[0]);assert.equal(sea.lat.length,grid[1]);
+  assert.equal(sea.water_m.flat().filter(v=>v!==null).length,wetCount);
+  assert.equal(sea.context_m.flat().filter(v=>v!==null).length,contextCount);
+  assert.ok(bounds[0]<139.5 && bounds[2]>141.2 && bounds[1]<34.6 && bounds[3]>36.2);
+  assert.ok(probes['tokyo-bay-inner'].elevationM > -55 && probes['tokyo-bay-inner'].elevationM < -2);
+  assert.ok(probes['boso-southeast'].elevationM < -250);
+  assert.ok(sea.water_m.every((row,j)=>row.every((v,i)=>v===null || (v<=0 && sea.context_m[j][i]===null))));
+  assert.match(sea.source.elevation,/N45E135_surface\.tif$/);
+});
+test('marine GLB contains separately renderable water, bathymetry and main-island context',async()=>{
+  const file=readFileSync(from('public/assets/chiba-marine.glb'));
+  assert.ok(file.length<4_000_000 && file.length>1_000_000);
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const model=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  const byLayer=Object.fromEntries(model.scene.children.map(c=>[c.userData.marine_layer,c]));
+  assert.deepEqual(Object.keys(byLayer).sort(),['bed','context','water']);
+  for(const object of Object.values(byLayer))assert.ok(object.isMesh&&object.geometry.attributes.color.count>100);
+  byLayer.bed.geometry.computeBoundingBox();
+  byLayer.water.geometry.computeBoundingBox();
+  assert.equal(byLayer.bed.userData.vertical_exaggeration,2.5);
+  assert.ok(byLayer.bed.geometry.boundingBox.min.y < -2);
+  assert.ok(byLayer.water.geometry.boundingBox.min.y > -.07 && byLayer.water.geometry.boundingBox.max.y < -.04);
+});

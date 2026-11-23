@@ -22,6 +22,13 @@ try {
   await page.getByRole('button',{name:/시점 초기화/}).click();
   assert.equal(await page.locator('#municipality').inputValue(),'');
   assert.equal(await page.locator('#status').textContent(),'');
+  await page.locator('#ocean[data-loaded="true"]').waitFor({timeout:30_000});
+  await page.selectOption('#ocean','bed');
+  assert.match(await page.locator('#marine-status').textContent(),/해저 지형/);
+  await page.selectOption('#coast','inubosaki');
+  assert.match(await page.locator('#detail').textContent(),/犬吠埼/);
+  await page.selectOption('#ocean','surface');
+  assert.equal(await page.locator('#marine-status').textContent(),'');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
   assert.ok(requests.every(url=>url.startsWith(new URL(base).origin)));
   assert.deepEqual(errors,[]);

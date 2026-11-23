@@ -3,11 +3,12 @@ import { AmbientLight, Color, DirectionalLight, Group, Mesh, MeshStandardMateria
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Object3D } from 'three';
+import { coastViews, coastTarget, initMarine } from './marine';
 
 interface Municipality { code: string; name: string; longitude: number; latitude: number; position: [number, number, number] }
 interface Manifest { municipalities: Municipality[] }
 interface AtlasUI { view: HTMLDivElement; select: HTMLSelectElement; reset: HTMLButtonElement;
-  outlines: HTMLInputElement; rail: HTMLInputElement; detail: HTMLParagraphElement; status: HTMLParagraphElement }
+  outlines: HTMLInputElement; rail: HTMLInputElement; coast: HTMLSelectElement; ocean: HTMLSelectElement; marineStatus: HTMLElement; detail: HTMLParagraphElement; status: HTMLParagraphElement }
 
 export async function mountAtlas(ui: AtlasUI) {
   const renderer = new WebGLRenderer({antialias:true, powerPreference:'low-power', alpha:false});
@@ -55,6 +56,7 @@ export async function mountAtlas(ui: AtlasUI) {
     for(const mesh of findMeshes){outlines.attach(mesh); parts.set(mesh.userData.city_code,mesh)}
     if(parts.size!==54)throw new Error('Incomplete GLB boundaries');
     scene.add(model.scene,outlines);
+    const marine=initMarine({scene,base,fallback:model.scene.getObjectByName('Ocean'),select:ui.ocean,status:ui.marineStatus,invalidate});
     let railLayer: Group | null = null;
     let railLoad: Promise<void> | null = null;
     function updateRail() {
@@ -77,6 +79,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const index=new Map(data.municipalities.map(c=>[c.code,c]));
     let prior: { mesh: Mesh; material: Mesh['material'] } | null=null;
     function focus(code:string) {
+      ui.coast.value='';
       if(prior){prior.mesh.material=prior.material;prior=null;}
       const city=index.get(code),mesh=parts.get(code);
       controls.target.set(...(city?.position??([0,0,0] as const)));
@@ -87,6 +90,16 @@ export async function mountAtlas(ui: AtlasUI) {
       ui.select.value=city?.code??'';invalidate();
     }
     ui.select.addEventListener('change',()=>focus(ui.select.value));
+    for(const [key,view] of Object.entries(coastViews))ui.coast.add(new Option(view.label,key));
+    ui.coast.disabled=false;
+    ui.coast.addEventListener('change',()=>{
+      const key=ui.coast.value, point=coastViews[key];
+      focus('');
+      if(!point)return;
+      controls.target.set(...coastTarget(point));camera.position.copy(controls.target).add(offset);
+      camera.zoom=point.zoom;camera.updateProjectionMatrix();controls.update();
+      ui.detail.textContent=point.label;ui.coast.value=key;invalidate();
+    });
     ui.reset.addEventListener('click',()=>focus(''));
     ui.outlines.addEventListener('change',()=>{outlines.visible=ui.outlines.checked;invalidate()});
     let pointer: Vector2 | null=null;
@@ -94,11 +107,15 @@ export async function mountAtlas(ui: AtlasUI) {
     canvas.addEventListener('pointerdown',e=>{pointer=new Vector2(e.clientX,e.clientY)});
     canvas.addEventListener('pointercancel',()=>{pointer=null});
     canvas.addEventListener('pointerup',e=>{
-      if(!pointer||!outlines.visible||e.button!==0||Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)return;
+      if(!pointer||e.button!==0||Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)return;
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera(new Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
-      const hit=ray.intersectObjects< Object3D >(findMeshes,false)[0];
+      const hit=outlines.visible?ray.intersectObjects< Object3D >(findMeshes,false)[0]:null;
       if(hit)focus(hit.object.userData.city_code);
+      else if(marine.bed){
+        const sea=ray.intersectObject(marine.bed,false)[0];
+        if(sea)ui.marineStatus.textContent=marine.readDepth(sea.point.y);
+      }
       pointer=null;
     });
     ui.view.addEventListener('keydown',e=>{

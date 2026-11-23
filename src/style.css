@@ -30,3 +30,4 @@ button{cursor:pointer}.check{display:flex;align-items:center;gap:.25rem}input{ac
 .legend span:not(:last-child){background:#7f9c71}.legend div span:last-child{display:inline-block;width:8px;height:8px;border-radius:50%;background:#89a583;margin-right:.2rem}.legend div:nth-child(2) span:last-child{background:#adb586}
 footer{flex-wrap:wrap;font-size:.68rem;color:var(--muted)}footer a{text-decoration:underline}
 @media(max-width:680px){main{display:flex;flex-direction:column;min-height:0}.map{order:-1;min-height:min(64vh,560px)}.panel{border-right:none;border-top:1px solid var(--line)}.facts{max-width:25rem}.intro{max-width:unset}.mast{padding:.7rem 1rem}.hint{margin-bottom:0}}
+.marine-controls{border-top:1px solid var(--line);margin-top:.95rem;padding-top:.65rem}.marine-controls select:last-child{margin-bottom:.45rem}#marine-status{font-size:.69rem;color:#b6d5da}#marine-status:empty{display:none}

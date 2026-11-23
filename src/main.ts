@@ -4,6 +4,8 @@ const status = element<HTMLParagraphElement>('status');
 import('./atlas').then(({mountAtlas})=>mountAtlas({
   view:element<HTMLDivElement>('viewport'),select:element<HTMLSelectElement>('municipality'),
   reset:element<HTMLButtonElement>('reset'),outlines:element<HTMLInputElement>('outlines'),rail:element<HTMLInputElement>('rail'),
+  coast:element<HTMLSelectElement>('coast'),ocean:element<HTMLSelectElement>('ocean'),
+  marineStatus:element<HTMLParagraphElement>('marine-status'),
   detail:element<HTMLParagraphElement>('detail'),status,
 })).catch(error=>{
   const preview=element<HTMLImageElement>('terrain-preview');
