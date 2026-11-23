@@ -7,8 +7,10 @@ import bpy
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
 from geo import meters
+from landcover_color import terrain_color
 from rail_mesh import make_rail_geometry
 source=json.loads((ROOT/'blender/chiba-input.json').read_text())
+land_cover=json.loads((ROOT/'blender/chiba-landcover.json').read_text())['classes']
 longitudes,latitudes,heights=(source[k] for k in ('longitude','latitude','land_m'))
 exaggeration=source['stats']['verticalExaggeration']
 
@@ -52,11 +54,11 @@ def height(lon,lat):
     total=sum(w for val,w in samples if val is not None)
     return sum(val*w for val,w in samples if val is not None)/total if total>1e-6 else 0
 
-vertices=[]; elevation=[]; indices={}
+vertices=[]; elevation=[]; cover_codes=[]; indices={}
 for j,(lat,row) in enumerate(zip(latitudes,heights)):
     for i,(lon,elv) in enumerate(zip(longitudes,row)):
         if elv is None: continue
-        indices[(i,j)]=len(vertices); vertices.append((*xy(lon,lat),z(elv))); elevation.append(elv)
+        indices[(i,j)]=len(vertices); vertices.append((*xy(lon,lat),z(elv))); elevation.append(elv); cover_codes.append(land_cover[j][i])
 faces=[]
 for j in range(len(latitudes)-1):
     for i in range(len(longitudes)-1):
@@ -64,17 +66,18 @@ for j in range(len(latitudes)-1):
         corners=[c for c in corners if c is not None]
         if len(corners)>=3:faces.append(tuple(corners))
 surface=mesh('ChibaTerrain',vertices,faces,terrain,mat('Elevation tint',(1,1,1),True))
-surface['source']='GSI DEM10B elevation, MLIT N03 land mask'
+surface['source']='GSI DEM10B elevation, MLIT N03 land mask, ESA WorldCover 2021 classes'
 colors=surface.data.color_attributes.new(name='Col',type='BYTE_COLOR',domain='POINT')
 land_ramp=[(-5,(.29,.40,.32)),(0,(.23,.36,.28)),(10,(.19,.32,.20)),(58,(.135,.263,.155)),(135,(.175,.299,.153)),(235,(.26,.35,.164)),(380,(.37,.41,.22)),(480,(.49,.48,.32))]
 for index,e in enumerate(elevation):
     for (a,c),(b,d) in zip(land_ramp,land_ramp[1:]):
         if e<=b:
             alpha=max(0,(e-a)/(b-a))
-            colors.data[index].color=(*(l*(1-alpha)+r*alpha for l,r in zip(c,d)),1)
+            relief=tuple(l*(1-alpha)+r*alpha for l,r in zip(c,d))
+            colors.data[index].color=(*terrain_color(cover_codes[index],relief),1)
             break
     else:
-        colors.data[index].color=(*land_ramp[-1][1],1)
+        colors.data[index].color=(*terrain_color(cover_codes[index],land_ramp[-1][1]),1)
 for p in surface.data.polygons:p.use_smooth=True
 outline_mat=mat('Municipal boundaries',(.47,.55,.365))
 cities=[]
