@@ -103,3 +103,25 @@ test('marine GLB contains separately renderable water, bathymetry and main-islan
   assert.ok(byLayer.bed.geometry.boundingBox.min.y < -2);
   assert.ok(byLayer.water.geometry.boundingBox.min.y > -.07 && byLayer.water.geometry.boundingBox.max.y < -.04);
 });
+
+test('WorldCover classifications retain every and only N03 land cell',()=>{
+  const cover=read('blender/chiba-landcover.json');
+  const terrain=prepared.land_m;
+  const allowed=new Set([10,20,30,40,50,60,70,80,90,95,100]);
+  assert.equal(cover.classes.length,terrain.length);
+  let populated=0;
+  for(let j=0;j<terrain.length;j++){
+    assert.equal(cover.classes[j].length,terrain[j].length);
+    for(let i=0;i<terrain[j].length;i++){
+      const code=cover.classes[j][i];
+      if(terrain[j][i]===null){assert.equal(code,0);continue;}
+      assert.ok(allowed.has(code));
+      populated++;
+    }
+  }
+  assert.equal(populated,prepared.stats.landSamples);
+  assert.equal(Object.values(cover.counts).reduce((a,b)=>a+b,0),populated);
+  const surface=gltf.nodes.find(n=>n.name==='ChibaTerrain');
+  assert.match(surface.extras.source,/ESA WorldCover 2021/);
+  assert.ok(gltf.meshes[surface.mesh].primitives[0].attributes.COLOR_0>=0);
+});
