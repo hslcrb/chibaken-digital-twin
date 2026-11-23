@@ -37,3 +37,5 @@ python -m unittest discover -s test
 [가타카이 중앙해안 3D](https://twin.chibaken.rhee.life/coast.html?site=katakai): 구주쿠리 해안의 모래밭과 태평양 파랑대를 GSI 표고·지도 및 정사사진을 바탕으로 살펴봅니다. [개발기와 Blender 스틸](docs/KATAKAI.ko.md).
 
 [뵤부가우라 해식 절벽 3D](https://twin.chibaken.rhee.life/coast.html?site=byobugaura): 조시 마리나 서쪽 절벽의 실제 표고와 지층 외관을 살펴볼 수 있습니다. [개발기와 Blender 스틸](docs/BYOBUGAURA.ko.md).
+
+[니에몬지마·후토미 3D](https://twin.chibaken.rhee.life/coast.html?site=niemonjima): 보소반도 남쪽의 암반 섬, 후토미와 이어지는 바닷길을 실제 표고 위에 모델링했습니다. [출처·개발기와 Blender 스틸 2장](docs/NIEMONJIMA.ko.md).

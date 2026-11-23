@@ -346,3 +346,36 @@ test('Byobugaura multi-material Group retains measured points and its authored s
     assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=byobugaura/);
   assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/byobugaura-strata.jpg'))));
 });
+
+test('Niemonjima preserves measured island relief and terrain gaps beside separate interpreted rock shelves',async()=>{
+  const id='niemonjima', root='public/assets/coast/'+id;
+  const info=read('blender/coast/'+id+'-terrain.json');
+  const site=read('tooling/coast_sites.json').find(s=>s.id===id);
+  assert.deepEqual(info.site,site);
+  assert.equal(info.provenance.gridSpacingM,8);
+  assert.deepEqual(info.provenance.sampleCounts,{dem5a_png:5072,dem_png:0});
+  assert.equal(info.cells.flat().filter(x=>x===null).length,27689);
+  assert.ok(info.provenance.shoreStudy.sourceTiles.length>=4);
+  assert.equal(info.reefs.length,4);
+  const byte=readFileSync(from(root+'.glb'));
+  assert.equal(byte.subarray(0,4).toString(),'glTF');
+  assert.equal(byte.length,byte.readUInt32LE(8));
+  assert.ok(byte.length<2_500_000);
+  const { GLTFLoader }=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene}=await new GLTFLoader().parseAsync(byte.buffer.slice(byte.byteOffset,byte.byteOffset+byte.byteLength),'');
+  const relief=scene.children.find(o=>o.userData.landmark===id && o.userData.sample_count===5072);
+  assert.ok(relief?.isMesh);
+  const p=relief.geometry.getAttribute('position');
+  for(let i=0;i<p.count;i++){
+    const x=Math.round((p.getX(i)+720)/8),y=Math.round((-p.getZ(i)+720)/8);
+    const z=info.cells[y][x];
+    assert.ok(Number.isFinite(z)&&Math.abs(p.getY(i)-z)<.0001);
+  }
+  assert.ok(scene.children.some(o=>o.userData.mapped_reef_count===4));
+  assert.ok(scene.children.some(o=>o.userData.mapped_arm_count===2));
+  const sea=scene.children.find(o=>o.userData.scope?.includes('no bathymetry'));
+  assert.ok(sea?.isMesh);
+  for(const path of ['index.html','coast.html'])assert.match(readFileSync(from(path),'utf8'),/coast\.html\?site=niemonjima/);
+  assert.ok(statSync(from('blender/coast/niemonjima.blend')).size>300_000);
+  assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/niemonjima-island.jpg'))));
+});

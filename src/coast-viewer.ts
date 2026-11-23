@@ -14,7 +14,8 @@ const observatory=site.id==='futtsu';
 const port=site.id==='porttower';
 const beach=site.id==='katakai';
 const cliff=site.id==='byobugaura';
-const geoscene=beach||cliff;
+const island=site.id==='niemonjima';
+const geoscene=beach||cliff||island;
 const text=document.createElement('span');text.textContent=site.name;
 title.replaceChildren(document.createTextNode(site.ja+' '),text);
 document.title=site.name+' | 치바현 디지털 트윈';
@@ -43,7 +44,16 @@ if(cliff){
   e('position').prepend('장면 기준점 · ');
   e('coast-legend').textContent='GSI 표고·정사사진 기반 · 지층 선과 파도는 연출';
 }
+if(island){
+  e('height-label').textContent='연구 구역 한 변';
+  e('dem-spacing').textContent='8m';
+  e('coast-intro').textContent='치바 남쪽 가모가와 연안의 니에몬지마와 후토미 해안입니다. 섬과 본토의 실제 표고 위에 지도에서 읽어낸 암반 지형과 항구 윤곽을 더했습니다.';
+  authority.textContent='가모가와시 공식 안내와 사진';
+  e('position').prepend('장면 기준점 · ');
+  e('coast-legend').textContent='GSI 표고·지도 기반 · 수면, 암반 높이, 수목은 연출';
+}
 const status=e('status'), host=e('viewport');
+if(island)status.textContent='니에몬지마와 후토미 해안 모델을 준비하는 중…';
 if(cliff)status.textContent='뵤부가우라 절벽 모델을 준비하는 중…';
 if(beach)status.textContent='가타카이 중앙해안 모델을 준비하는 중…';
 if(port)status.textContent='포트타워 모델을 준비하는 중…';
@@ -52,6 +62,7 @@ if(observatory||port)tower.textContent='전망탑 가까이';
 if(port)headland.textContent='항만 공원 조감';
 if(beach){tower.textContent='물가 가까이';headland.textContent='해변 조감';}
 if(cliff){tower.textContent='지층 가까이';headland.textContent='해안 조감';}
+if(island){tower.textContent='섬과 암반 가까이';headland.textContent='섬·후토미 조감';}
 const asset=import.meta.env.BASE_URL+'assets/coast/'+site.id;
 let dispose=()=>{};
 async function start() {
@@ -91,6 +102,12 @@ async function start() {
   const closeDirection=port?new Vector3(-180,100,235):south?new Vector3(145,78,143):new Vector3(-124,60,102);
   const farDirection=port?new Vector3(-420,370,535):south?new Vector3(400,395,355):new Vector3(-415,345,380);
   function focus(wide:boolean) {
+    if(island){
+      viewHalf=wide?320:177;
+      controls.target.set(wide?-146:-8,9,wide?-108:-28);
+      camera.position.copy(controls.target).add(wide?new Vector3(587,363,648):new Vector3(307,196,411));
+      camera.zoom=1;controls.update();resize();return;
+    }
     if(cliff){
       viewHalf=wide?325:125;
       controls.target.set(wide?-8:-245,wide?16:22,wide?50:18);
