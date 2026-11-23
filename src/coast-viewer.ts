@@ -11,23 +11,34 @@ const site = sites.find(s=>s.id===key) ?? sites[0];
 const title=e<HTMLHeadingElement>('title');
 const observatory=site.id==='futtsu';
 const port=site.id==='porttower';
+const beach=site.id==='katakai';
 const text=document.createElement('span');text.textContent=site.name;
 title.replaceChildren(document.createTextNode(site.ja+' '),text);
 document.title=site.name+' | 치바현 디지털 트윈';
 document.querySelector('a[data-site="'+site.id+'"]')?.setAttribute('aria-current','page');
-e('tower-height').textContent=site.heightM+'m';
+e('tower-height').textContent=beach?'1.44km':site.heightM+'m';
 e('position').textContent=(observatory?'북측 기둥 기준 · ':'')+site.latitude.toFixed(6)+'°N · '+site.longitude.toFixed(6)+'°E';
 if(observatory)e('height-label').textContent='최상층 바닥 높이';
 if(port){
   e('height-label').textContent='건물 높이 · 안테나 제외';
   e('coast-intro').textContent='도쿄만 치바항 공원에 선 125.15m 건물과 137.25m 안테나 끝을 실제 크기로 재현했습니다. 광장과 유리의 반사는 외관 연구입니다.';
 }
-e<HTMLAnchorElement>('authority').href=site.source;
+const authority=e<HTMLAnchorElement>('authority');
+authority.href=site.source;
+if(beach){
+  e('height-label').textContent='연구 구역 한 변';
+  e('coast-intro').textContent='구주쿠리 해안의 넓은 모래톱이 태평양과 만나는 구간입니다. 표고는 12m 간격 실측 자료, 조간대 색과 파도는 사진을 참고한 시각적 재현입니다.';
+  authority.textContent='구주쿠리마치 관광협회 사진과 설명';
+  e('position').prepend('장면 기준점 · ');
+  e('coast-legend').textContent='GSI 표고·지도 기반 · 파도와 지면 색은 연출';
+}
 const status=e('status'), host=e('viewport');
+if(beach)status.textContent='가타카이 중앙해안 모델을 준비하는 중…';
 if(port)status.textContent='포트타워 모델을 준비하는 중…';
 const tower=e<HTMLButtonElement>('tower-focus'),headland=e<HTMLButtonElement>('headland-focus');
 if(observatory||port)tower.textContent='전망탑 가까이';
 if(port)headland.textContent='항만 공원 조감';
+if(beach){tower.textContent='물가 가까이';headland.textContent='해변 조감';}
 const asset=import.meta.env.BASE_URL+'assets/coast/'+site.id;
 let dispose=()=>{};
 async function start() {
@@ -61,15 +72,21 @@ async function start() {
       maxY=Math.max(maxY,item.geometry.boundingBox?.max.y??-Infinity);
     }
   }
-  if(!Number.isFinite(maxY))throw Error('Missing landmark geometry');
+  if(!beach && !Number.isFinite(maxY))throw Error('Missing landmark geometry');
   scene.add(object);
   const south=site.id==='inubosaki';
   const closeDirection=port?new Vector3(-180,100,235):south?new Vector3(145,78,143):new Vector3(-124,60,102);
   const farDirection=port?new Vector3(-420,370,535):south?new Vector3(400,395,355):new Vector3(-415,345,380);
   function focus(wide:boolean) {
+    if(beach){
+      viewHalf=wide?370:225;
+      controls.target.set(wide?105:118,0,wide?112:204);
+      camera.position.copy(controls.target).add(wide?new Vector3(660,575,680):new Vector3(450,282,270));
+      camera.zoom=1;controls.update();resize();return;
+    }
     viewHalf=wide?260:(port?88:south?42:observatory?53:32);
     if(port)controls.target.set(wide?35:0,maxY-(wide?109:67),wide?-25:0);
-    else controls.target.set(wide?(observatory?100:-85):0,maxY-(wide?42:site.heightM*.52),wide?-25:observatory?11:0);
+    else controls.target.set(wide?(observatory?100:-85):0,maxY-(wide?42:(site.heightM??0)*.52),wide?-25:observatory?11:0);
     camera.position.copy(controls.target).add(wide?farDirection:closeDirection);
     camera.zoom=1;controls.update();resize();
   }

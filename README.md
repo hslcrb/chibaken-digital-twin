@@ -33,3 +33,5 @@ python -m unittest discover -s test
 [후쓰곶 전망탑 3D](https://twin.chibaken.rhee.life/coast.html?site=futtsu)도 추가했습니다. 공식 7×7m 층판 36매와 최상층 21.8m 기준, 실제 북단 기둥 좌표, [개발기와 렌더](docs/FUTTSU.ko.md).
 
 [치바 포트타워 3D](https://twin.chibaken.rhee.life/coast.html?site=porttower): 125.15m 마름모 유리탑과 안테나, 도쿄만 쪽 치바항 공원. [개발기와 렌더](docs/PORT-TOWER.ko.md).
+
+[가타카이 중앙해안 3D](https://twin.chibaken.rhee.life/coast.html?site=katakai): 구주쿠리 해안의 모래밭과 태평양 파랑대를 GSI 표고·지도 및 정사사진을 바탕으로 살펴봅니다. [개발기와 Blender 스틸](docs/KATAKAI.ko.md).

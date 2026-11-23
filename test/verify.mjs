@@ -223,3 +223,51 @@ test('Port Tower GLB retains official tower body, diamond dimensions and antenna
   for(const page of ['index.html','city.html','coast.html'])
     assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=porttower/);
 });
+
+test('Katakai covers an open Pacific beach without inventing measured elevations', async()=>{
+  const id='katakai';
+  const info=read('blender/coast/'+id+'-terrain.json');
+  const site=read('tooling/coast_sites.json').find(s=>s.id===id);
+  const path='public/assets/coast/'+id;
+  const data=readFileSync(from(path+'.glb'));
+  assert.equal(site.heightM,null);
+  assert.deepEqual(info.site,site);
+  assert.equal(info.radiusM,720);
+  assert.equal(info.provenance.gridSpacingM,12);
+  assert.deepEqual(info.provenance.sampleCounts,{dem5a_png:10_087,dem_png:322});
+  const count=info.cells.flat().filter(Number.isFinite).length;
+  assert.equal(count,10_409);
+  assert.equal(info.cells.flat().filter(x=>x===null).length,4_232);
+  assert.equal(info.provenance.landSeaStudy.sourceTiles.length,8);
+  for(const source of info.provenance.landSeaStudy.sourceTiles){
+    assert.match(source.url,/^https:\/\/cyberjapandata\.gsi\.go\.jp\/xyz\/(std|seamlessphoto)\//);
+    assert.match(source.sha256,/^[0-9a-f]{64}$/);
+  }
+  assert.equal(info.shoreline.length,20);
+  assert.ok(info.shoreline.every(([x,y],i)=>Number.isFinite(x)&&Number.isFinite(y)&&(!i||y<info.shoreline[i-1][1])));
+  assert.ok(data.length<=2_200_000);
+  assert.ok(statSync(from('blender/coast/'+id+'.blend')).size>800_000);
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene}=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength),'');
+  const ground=scene.children.find(o=>o.userData.sample_count===count);
+  assert.ok(ground);
+  // Recheck all exported base heights against the exact source grid, not just its range.
+  const p=ground.geometry.getAttribute('position');
+  const exported=new Set();
+  for(let k=0;k<p.count;k++){
+    const i=Math.round((p.getX(k)+720)/12),j=Math.round((-p.getZ(k)+720)/12);
+    const h=info.cells[j][i];
+    assert.ok(Number.isFinite(h)&&Math.abs(p.getY(k)-h)<.0001);
+    exported.add(j*info.gridN+i);
+  }
+  // At most a few isolated DEM nodes can be omitted by the GLB export with no adjacent face.
+  assert.ok(count-exported.size<40);
+  const foreshore=scene.children.find(o=>o.userData.profile_station_count);
+  assert.ok(foreshore?.userData.profile_station_count>=75);
+  assert.match(foreshore.userData.source,/interpolated, not measured/);
+  assert.ok(scene.children.some(o=>o.userData.shoreline_stations===info.shoreline.length));
+  assert.ok(scene.children.every(o=>o.userData.tower_height_m===undefined));
+  for(const page of ['index.html','coast.html'])
+    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=katakai/);
+  assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/katakai-surf.jpg'))));
+});
