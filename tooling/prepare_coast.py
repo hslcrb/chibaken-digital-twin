@@ -30,9 +30,10 @@ def get(layer,x,y,root):
             if i==2:raise
         time.sleep(.75*(i+1))
 
-def main(cache):
+def main(cache,only=None):
     cache.mkdir(parents=True,exist_ok=True)
     for site in json.loads((PATH/'tooling/coast_sites.json').read_text()):
+        if only and site["id"] != only:continue
         lon,lat=grid_extent(site['longitude'],site['latitude'],RADIUS,N)
         ix=[tile_pixel(x,lat[0],ZOOM)[0] for x in lon]
         iy=[tile_pixel(lon[0],y,ZOOM)[1] for y in lat]
@@ -59,4 +60,4 @@ def main(cache):
         (PATH/'blender/coast'/f"{site['id']}-terrain.json").write_text(json.dumps(asset,ensure_ascii=False,separators=(',',':'))+'\n')
         print(site['id'],z0,counts)
 if __name__=='__main__':
-    p=argparse.ArgumentParser();p.add_argument('--cache',required=True,type=Path);main(p.parse_args().cache)
+    p=argparse.ArgumentParser();p.add_argument('--cache',required=True,type=Path);p.add_argument("--site");a=p.parse_args();main(a.cache,a.site)

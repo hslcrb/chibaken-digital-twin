@@ -7,7 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
 from coast_math import validate
 args=argparse.ArgumentParser()
-args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu'),required=True)
+args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
 site=args.site
 model=json.loads((ROOT/'blender/coast'/f'{site}-terrain.json').read_text())
@@ -19,7 +19,7 @@ scene.unit_settings.system='METRIC'
 scene['site reference']=model['site']['source']
 scene['terrain source']='GSI DEM5A + DEM10B z14, 12m sampling; ESA WorldCover 2021 for land colors'
 scene['study extent m']=model['radiusM']*2
-scene['model provenance']='Official position + recorded tower height; exterior dimensions beyond that are inferred.'
+scene['model provenance']=('Reference point + published shell dimensions; plaza and facade detailing are interpreted.' if site=='porttower' else 'Official position + recorded tower height; exterior dimensions beyond that are inferred.')
 root=scene.collection
 terrain=bpy.data.collections.new('01 DEM coastal landscape');root.children.link(terrain)
 towers=bpy.data.collections.new('02 Landmark exterior study');root.children.link(towers)
@@ -171,7 +171,53 @@ if site=='futtsu':
             t=(k+.5)/count
             oriented_box(ax+(bx-ax)*t,ay+(by-ay)*t,z0+(z1-z0)*t,.45,1.30,.105,patina,psi)
 
+if site=='porttower':
+    # Facility operator's current dimensions. The outer glass geometry intentionally
+    # omits interior and engineering details; subdivisions approximate the facade rhythm.
+    EW,NS=15.12,26.18
+    diamond=[(EW/2,0),(0,NS/2),(-EW/2,0),(0,-NS/2)]
+    def shell(pts,z0,z1,material):
+        v=[(x,y,ground+h) for h in (z0,z1) for x,y in pts]
+        n=len(pts);f=[tuple(reversed(range(n)))]
+        f.extend([(k,(k+1)%n,(k+1)%n+n,k+n) for k in range(n)])
+        f.append(tuple(range(n,n*2)));mesh_to_mat(v,f,material)
+    shell([(x*.989,y*.989) for x,y in diamond],0,125.15,dark)
+    shell(diamond,124.63,125.15,trim)
+    # The colored facade panels stand proud of the dark joints.
+    panel_v=[];panel_f=[];panel_c=[]
+    for side,(a,b) in enumerate(zip(diamond,diamond[1:]+diamond[:1])):
+        for j in range(127):
+            z0=j*125.10/127+.021;z1=(j+1)*125.10/127-.021
+            for i in range(11):
+                t0=(i+.024)/11;t1=(i+1-.024)/11
+                xy=lambda t:(a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t)
+                k=len(panel_v)
+                panel_v.extend([(x,y,ground+z) for t,z in [(t0,z0),(t1,z0),(t1,z1),(t0,z1)] for x,y in [xy(t)]])
+                panel_f.append((k,k+1,k+2,k+3))
+                q=0.49+.23*math.sin(j*.18+i*.76+side*1.6)+.12*math.sin(j*.63-i*.12)
+                band=1.23 if 105<=z0<=118 else 1
+                panel_c.extend([(band*(.075+q*.087),band*(.162+q*.178),band*(.187+q*.190))]*4)
+    # Visitor plaza uses a photographed triangular outline as a motif, not a surveyed parcel.
+    plaza=mater('Port park plaza · interpreted',(0.46,.43,.39),.88)
+    v=[(x,y,ground+.06) for x,y in [(-19,-11),(29,-34),(18,28),(-21,21)]]
+    plaza_obj=mesh(plaza.name,v,[(0,1,2,3)],plaza,towers)
+    plaza_obj['scope']='Interpretive exterior paving, not surveyed'
+    # Public pavilion masses reflect the scale of the base; footprints are interpretation.
+    oriented_box(5,2,0,43,34,4.55,white,.04)
+    oriented_box(15,-16,.1,22,15,4.1,white,.04)
+    oriented_box(5,2,4.45,43.65,34.65,.29,stone,.04)
+    oriented_box(15,-16,4.05,22.5,15.5,.25,stone,.04)
+    oriented_box(5,-15.12,.55,23,.48,3.15,glass,.04)
+    for x in range(-7,18,3):
+        oriented_box(x,-15.28,.45,.18,.60,3.5,trim,.04)
+    shell([(x*.92,y*.92) for x,y in diamond],124.4,125.15,trim)
+    lathe([(125.15,1.2),(125.6,1.2),(126.1,.36),(134.2,.18),(137.25,.07)],patina,n=16)
+    for z in (128.3,130.1,132.1):
+        oriented_box(-1.05,0,z,2.1,.085,.08,patina)
+        oriented_box(0,-.73,z,.085,1.46,.08,patina)
+
 for name,finish in finishes.items():
+    if site=='porttower' and name==deck.name:continue
     if site=='sunosaki' and name in [patina.name,stone.name]:continue
     if site=='futtsu' and name in [glass.name,dark.name]:continue
     if site!='futtsu' and name==deck.name:continue
@@ -184,13 +230,23 @@ for name,finish in finishes.items():
     item['source']=model['site']['source']
     item['tower_height_m']=model['site']['heightM']
 
-def colored_mesh(name,v,f,c,rough):
+def colored_mesh(name,v,f,c,rough,collection=terrain):
     m=mater(name,(1,1,1),rough)
     nt=m.node_tree;n=nt.nodes.new('ShaderNodeVertexColor');n.layer_name='Col';nt.links.new(n.outputs['Color'],nt.nodes.get('Principled BSDF').inputs['Base Color'])
-    obj=mesh(name,v,f,m,terrain);attr=obj.data.color_attributes.new(name='Col',type='BYTE_COLOR',domain='POINT')
+    obj=mesh(name,v,f,m,collection);attr=obj.data.color_attributes.new(name='Col',type='BYTE_COLOR',domain='POINT')
     for dst,rgb in zip(attr.data,c,strict=True):dst.color=(*rgb,1)
     for poly in obj.data.polygons:poly.use_smooth=True
     return obj
+if site=='porttower':
+    facade=colored_mesh('Half-mirror glazing study',panel_v,panel_f,panel_c,.27,towers)
+    facade.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=.23
+    facade['landmark']=site
+    facade['tower_height_m']=125.15
+    facade['published_tip_height_m']=137.25
+    facade['facade_study_panels']=len(panel_f)
+    facade['ew_m']=15.12
+    facade['ns_m']=26.18
+    facade['source']=model['site']['source']
 cells=model['cells'];n=model['gridN'];radius=model['radiusM'];step=radius*2/(n-1)
 palette={
   10:(.075,.154,.073), # Trees.
@@ -258,6 +314,9 @@ if site=='inubosaki':
 elif site=='sunosaki':
     c=camera('Structure detail',(-121,-99,82),(0,0,ground+5),77)
     overview=camera('Headland',(-480,-420,386),(-50,-10,10),440)
+elif site=='porttower':
+    c=camera('Port Tower close',(-190,-260,109),(0,0,ground+67),231)
+    overview=camera('Port Park from Tokyo Bay',(-440,-535,374),(29,25,ground+22),514)
 else:
     c=camera('Observatory close',(-105,-116,54),(1,-11,8),90)
     overview=camera('Bay cape',(-400,-445,335),(100,-20,0),520)
@@ -268,6 +327,8 @@ scene.render.resolution_x=1120;scene.render.resolution_y=780;scene.render.resolu
 scene.render.image_settings.file_format='JPEG';scene.render.image_settings.quality=88
 scene.view_settings.view_transform='AgX'
 bpy.context.preferences.filepaths.save_version=0
+# Avoid embedding machine-local filenames in stills we ship to the public web.
+if site=='porttower':scene.render.use_stamp_filename=False
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/coast'/f'{site}.blend'),compress=True)
 for o in list(terrain.objects)+list(towers.objects):o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb'),export_format='GLB',use_selection=True,export_extras=True)

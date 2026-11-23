@@ -29,5 +29,17 @@
     "source": "https://www.pref.chiba.lg.jp/kouen/toshikouen/guidemap/documents/150th-futtu.pdf",
     "positionSource": "https://www.jfa.maff.go.jp/j/enoki/attach/pdf/gyogyouken_jouhou3-286.pdf",
     "form": "36 seven-metre exterior decks organized around branch-like columns; published geographic point is the north support, not the centre"
+  },
+  {
+    "id": "porttower",
+    "name": "치바 포트타워",
+    "ja": "千葉ポートタワー",
+    "longitude": 140.097852,
+    "latitude": 35.600434,
+    "heightM": 125.15,
+    "tipHeightM": 137.25,
+    "source": "https://www.chiba-porttower.com/guide.php",
+    "positionSource": "https://linkdata.org/work/rdf1s9873i/Tower_japan.html",
+    "form": "East-west 15.12 m and north-south 26.18 m rhombus, half-mirror exterior, roof mast"
   }
 ]
