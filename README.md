@@ -1,3 +1,24 @@
 # chibaken-digital-twin
 치바현 디지털 트윈 千葉県デジタルツイン
 국외 타겟팅은 처음이군
+
+**비공식 3D 지형 지도.** 보소반도와 도쿄만 연안 전체를 Blender 모델로 담고, 54개 시정촌의 행정경계를 둘러볼 수 있습니다. [공개 사이트](https://twin.chibaken.rhee.life/)
+
+![Blender의 보소반도 조감 렌더](docs/renders/boso-oblique.jpg)
+
+| 결과물 | 위치 |
+| --- | --- |
+| 편집 가능한 Blender 원본 | [blender/chiba-prefecture.blend](blender/chiba-prefecture.blend) |
+| 정적 웹에서 쓰는 GLB | [public/assets/chiba-prefecture.glb](public/assets/chiba-prefecture.glb) |
+| 자료·재현·한계 | [개발기](docs/DEVLOG.ko.md) · [자료 원본 SHA-256](docs/data-provenance.json) |
+| 마일스톤 | [구현 계획](docs/ROADMAP.ko.md) |
+
+```sh
+npm ci
+npm run dev
+npm run build  # 정적 디렉터리: dist/
+npm run verify
+python -m unittest discover -s test
+```
+
+현재 범위는 **현 전역 지형과 행정구역**입니다. 건물·역사(驛舍)·실시간 교통은 첫 릴리스에서 구현하지 않았습니다. 입체감을 위해 높이를 9배로 과장했으므로 측량이나 안전 판단에 사용하지 마세요.
