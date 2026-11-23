@@ -40,3 +40,21 @@ test('elevation includes measured land and excludes unmeasured ocean',()=>{
   assert.ok(land_m.every(r=>r.length===260));
   assert.deepEqual(stats,atlas.stats);
 });
+
+test('optional MLIT passenger rail is separate from the base GLB and has two verified meshes',()=>{
+  const rail=readFileSync(from('public/assets/chiba-rail.glb'));
+  assert.equal(rail.subarray(0,4).toString(),'glTF');
+  assert.equal(rail.readUInt32LE(4),2);
+  assert.equal(rail.readUInt32LE(8),rail.length);
+  assert.ok(rail.length<2_000_000 && rail.length>100_000);
+  assert.equal(gltf.nodes.filter(n=>n.extras?.atlas_layer==='rail').length,0);
+  const layer=JSON.parse(rail.subarray(20,20+rail.readUInt32LE(12)).toString());
+  assert.deepEqual(layer.nodes.filter(n=>n.extras?.atlas_layer==='rail').map(n=>n.name).sort(),
+    ['RailLines','RailStations']);
+  const input=read('blender/chiba-rail.json');
+  assert.equal(input.routes.length,846);
+  assert.equal(input.stations.length,386);
+  assert.equal(input.source.license,'CC-BY-4.0');
+  assert.ok(input.routes.every(n=>n.line && n.operator && n.parts.length));
+  assert.ok(input.stations.some(n=>n.name==='成田空港'));
+});

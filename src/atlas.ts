@@ -7,7 +7,7 @@ import type { Object3D } from 'three';
 interface Municipality { code: string; name: string; longitude: number; latitude: number; position: [number, number, number] }
 interface Manifest { municipalities: Municipality[] }
 interface AtlasUI { view: HTMLDivElement; select: HTMLSelectElement; reset: HTMLButtonElement;
-  outlines: HTMLInputElement; detail: HTMLParagraphElement; status: HTMLParagraphElement }
+  outlines: HTMLInputElement; rail: HTMLInputElement; detail: HTMLParagraphElement; status: HTMLParagraphElement }
 
 export async function mountAtlas(ui: AtlasUI) {
   const renderer = new WebGLRenderer({antialias:true, powerPreference:'low-power', alpha:false});
@@ -55,6 +55,24 @@ export async function mountAtlas(ui: AtlasUI) {
     for(const mesh of findMeshes){outlines.attach(mesh); parts.set(mesh.userData.city_code,mesh)}
     if(parts.size!==54)throw new Error('Incomplete GLB boundaries');
     scene.add(model.scene,outlines);
+    let railLayer: Group | null = null;
+    let railLoad: Promise<void> | null = null;
+    function updateRail() {
+      if (railLayer) {railLayer.visible=ui.rail.checked; invalidate(); return;}
+      if (!ui.rail.checked || railLoad) return;
+      ui.status.textContent='여객철도를 불러오는 중…';
+      railLoad = new GLTFLoader().loadAsync(base+'assets/chiba-rail.glb').then(({scene:rail})=>{
+        let count=0;
+        rail.traverse((item)=>{if(item instanceof Mesh && item.userData.atlas_layer==='rail')count++});
+        if(count!==2)throw new Error('Incomplete GLB rail layer');
+        railLayer=rail; scene.add(rail); rail.visible=ui.rail.checked;
+        ui.status.textContent=''; invalidate();
+      }).catch(error=>{
+        ui.rail.checked=false;ui.status.textContent='철도 자료를 열지 못했습니다. 다시 선택해 주세요.';
+        console.error('Chiba rail loading failed:',error);
+      }).finally(()=>{railLoad=null});
+    }
+    ui.rail.addEventListener('change',updateRail);
     for(const city of data.municipalities)ui.select.add(new Option(city.name,city.code));
     const index=new Map(data.municipalities.map(c=>[c.code,c]));
     let prior: { mesh: Mesh; material: Mesh['material'] } | null=null;
@@ -89,7 +107,7 @@ export async function mountAtlas(ui: AtlasUI) {
     });
     canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();ui.status.textContent='그래픽 연결이 끊겼습니다. 새로고침해 주세요.'});
     canvas.addEventListener('webglcontextrestored',()=>{ui.status.textContent='';invalidate()});
-    ui.select.disabled=ui.reset.disabled=ui.outlines.disabled=false;
+    ui.select.disabled=ui.reset.disabled=ui.outlines.disabled=ui.rail.disabled=false;
     ui.status.textContent='';ui.view.dataset.ready='true';invalidate();
   } catch(error) {disposeOnError();throw error;}
 }
