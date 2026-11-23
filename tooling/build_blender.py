@@ -7,6 +7,7 @@ import bpy
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
 from geo import meters
+from rail_mesh import make_rail_geometry
 source=json.loads((ROOT/'blender/chiba-input.json').read_text())
 longitudes,latitudes,heights=(source[k] for k in ('longitude','latitude','land_m'))
 exaggeration=source['stats']['verticalExaggeration']
@@ -98,6 +99,19 @@ for item in source['municipalities']:
                     fs.append((k,k+1,k+2,k+3))
     boundary=mesh('Municipality_'+item['code'],verts,fs,lines,outline_mat)
     boundary['city_code']=item['code']; boundary['city_name']=item['name']
+rail_source = json.loads((ROOT/'blender/chiba-rail.json').read_text())
+rail_collection = group('03 Passenger rail · MLIT N02 2025')
+rail_vertices, station_vertices = make_rail_geometry(rail_source, xy, lambda lon,lat: z(height(lon,lat)))
+for name, geometry, color in [
+    ('RailLines',rail_vertices,(.60,.30,.065)), ('RailStations',station_vertices,(.95,.73,.26)),
+]:
+    item = mesh(name,*geometry,rail_collection,mat(name,color))
+    bsdf = item.active_material.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Emission Color'].default_value = (*color,1)
+    bsdf.inputs['Emission Strength'].default_value = .28
+    item['atlas_layer'] = 'rail'
+    item['source'] = 'MLIT N02-25, CC BY 4.0 · clipped; railbed heights not recorded'
+rail_collection.hide_render = True
 sea=mesh('Ocean',[(-300,-300,-.08),(300,-300,-.08),(300,300,-.08),(-300,300,-.08)],[(0,1,2,3)],terrain,mat('Deep ocean',(.015,.055,.083)))
 scene.world=bpy.data.worlds.new('Dusk atlas');scene.world.color=(.24,.24,.24)
 def track(obj,target):obj.rotation_euler=(Vector(target)-obj.location).to_track_quat('-Z','Y').to_euler()
@@ -128,6 +142,9 @@ bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/chiba-prefecture.blend'),compress=True)
 for o in list(terrain.objects)+list(lines.objects): o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/chiba-prefecture.glb'),export_format='GLB',use_selection=True,export_extras=True)
+bpy.ops.object.select_all(action='DESELECT')
+for o in rail_collection.objects: o.select_set(True)
+bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/chiba-rail.glb'),export_format='GLB',use_selection=True,export_extras=True)
 (ROOT/'public/data/atlas.json').write_text(json.dumps({'municipalities':cities,'stats':source['stats']},ensure_ascii=False,separators=(',',':')))
 if '--render' in sys.argv:
     for c,slug in [(cam,'boso-oblique'),(top,'chiba-overhead'),(camera('South Boso',(-65,-126,54),(-9,-47,0),72),'south-boso')]:
