@@ -86,12 +86,14 @@ async function start() {
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.minZoom=.38;controls.maxZoom=5;
   controls.maxPolarAngle=Math.PI/2-.06;
-  let viewHalf=54,frame=0;
+  let viewHalf=54,horizontalFloor=0,frame=0;
   const invalidate=()=>{if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)})};
   controls.addEventListener('change',invalidate);
   const resize=()=>{
     const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;
-    const half=Math.max(viewHalf,viewHalf*.71/(w/h));
+    // Keep both tips of the long Tateyama pier within narrow touch viewports.
+    const minHorizontalHalf=Math.max(horizontalFloor,viewHalf*.71);
+    const half=Math.max(viewHalf,minHorizontalHalf/(w/h));
     camera.left=-half*w/h;camera.right=half*w/h;camera.top=half;camera.bottom=-half;
     camera.updateProjectionMatrix();renderer.setSize(w,h,false);invalidate();
   };
@@ -115,8 +117,8 @@ async function start() {
   const farDirection=port?new Vector3(-420,370,535):south?new Vector3(400,395,355):new Vector3(-415,345,380);
   function focus(wide:boolean) {
     if(bay){
-      viewHalf=wide?320:245;
-      controls.target.set(wide?-130:-101,wide?4:2,wide?-88:-135);
+      viewHalf=wide?320:282;horizontalFloor=wide?394:370;
+      controls.target.set(wide?-130:-144,wide?4:2,wide?-88:-135);
       camera.position.copy(controls.target).add(wide?new Vector3(-635,581,-730):new Vector3(-583,287,595));
       camera.zoom=1;controls.update();resize();return;
     }
