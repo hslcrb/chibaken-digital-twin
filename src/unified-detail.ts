@@ -86,7 +86,7 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
  const cache=new Map<string,{group:Group; planes:Plane[]|null;patch?:PatchFeather}>();
  let cityHallNear=false;
  const attempted=new WeakSet<Group>();
- const enrichedCaption=' · 치바 시청 두 면의 창호·루버 근사';
+ const enrichedCaption=' · 치바 시청 남쪽 창호·루버 · 북동 고층부(기본설계 추정)';
  async function cityHall(group:Group){
   if(attempted.has(group))return;attempted.add(group);
   const load=new AbortController(), timeout=setTimeout(()=>load.abort(),7000);

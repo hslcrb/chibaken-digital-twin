@@ -105,16 +105,30 @@ test('camera geometry includes existing surveyed and built solids, never the sea
  for(const n of ['Harbor_water_plane','Illustrative_surface_water','Katakai_Pacific_surf_water','Pacific_surface_·_shore_distance_color','GSI_road_centerlines','Coastal_shelter-belt','Hamanabuto_landmark_marker']) assert.ok(!isDetailSolid(n),n);
 });
 
-test('City Hall is a preset within the Chiba atlas, with two georeferenced facade layers',async()=>{
+test('City Hall is a preset within the Chiba atlas, with measured southern shell and design-derived northeast glazing',async()=>{
  const {legacyView,cityHallOffset}=await import('../src/unified-geometry.ts');
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  assert.equal(legacyView('/','?view=city-hall'),'city-hall');
+ assert.equal(legacyView('/','?view=city-hall-northeast'),'city-hall-northeast');
  assert.deepEqual(cityHallOffset,[-4,26,591]);
  const file=readFileSync(new URL('../public/assets/city/chiba-cityhall.glb',import.meta.url));
  const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
  assert.ok(file.byteLength<600_000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
- assert.equal(scene.children.length,8);
+ assert.equal(scene.children.length,10);
+ const north=scene.children.filter(x=>x.name.includes('northeast'));
+ assert.equal(north.length,2);
+ assert.ok(north.every(x=>x.userData.photo_inferred===false&&x.userData.design_document.includes('A-19')));
+ assert.ok(north.some(x=>x.name.endsWith('Glass')));
+ assert.ok(north.every(mesh=>{
+    const positions=mesh.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      // glTF Y-up / south-positive; only the high-wing plane, with a small face offset.
+      const x=positions.getX(i), y=positions.getY(i), z=-positions.getZ(i);
+      if(Math.abs(.7706*x+.6373*z+382.65)>.3||y<15||y>52) return false;
+    }
+    return true;
+ }));
  for(const [side,source] of [['southwest',64],['southeast',67]]){
   const layer=scene.children.filter(x=>x.name.includes(side));
   assert.equal(layer.length,4);

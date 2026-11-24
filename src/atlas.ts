@@ -73,7 +73,7 @@ export async function mountAtlas(ui: AtlasUI) {
     if(!(baseTerrain instanceof Mesh))throw new Error('Missing atlas ground');
     const atlasGround=baseTerrain;
     let preferred:string|undefined;
-    let cityHallFocus=false;
+    let cityHallFocus:'city-hall'|'city-hall-northeast'|undefined;
     let railLayer: Group | null = null;
     let railLoad: Promise<void> | null = null;
     const materials=[baseTerrain.material].flat();
@@ -116,7 +116,7 @@ export async function mountAtlas(ui: AtlasUI) {
       if(detail&&!flight?.active)guardCloseOrbit();
       ui.detailStatus.textContent=state;ui.view.dataset.detail=place?.id??'';
       for(const link of document.querySelectorAll<HTMLAnchorElement>('a[data-atlas-place]')){
-        if(link.dataset.atlasPlace===(place?.id==='chiba-city'&&cityHallFocus?'city-hall':place?.id))link.setAttribute('aria-current','location');
+        if(link.dataset.atlasPlace===(place?.id==='chiba-city'&&cityHallFocus?cityHallFocus:place?.id))link.setAttribute('aria-current','location');
         else link.removeAttribute('aria-current');
       }
       outlines.visible=!detail&&ui.outlines.checked;
@@ -128,7 +128,7 @@ export async function mountAtlas(ui: AtlasUI) {
       const [hallX,hallZ]=atlasPosition(140.10625,35.6125);
       const [hallScaleX,,hallScaleZ]=localScales(35.6125,6378137);
       atlasDetails.setCityHallNear(place?.id==='chiba-city' &&
-        (cityHallFocus || Math.hypot(position.x-hallX-cityHallOffset[0]*hallScaleX,
+        (!!cityHallFocus || Math.hypot(position.x-hallX-cityHallOffset[0]*hallScaleX,
           position.z-hallZ-cityHallOffset[2]*hallScaleZ)<.29));
       void atlasDetails.set(place);
     }
@@ -143,7 +143,7 @@ export async function mountAtlas(ui: AtlasUI) {
       if(next.href!==location.href)history.pushState(null,'',next);
     }
     function moveToDetail(id:string,writeURL=true,retry=true){
-      cityHallFocus=id==='city-hall';
+      cityHallFocus=id==='city-hall'||id==='city-hall-northeast'?id:undefined;
       const place=placeByKey.get(cityHallFocus?'chiba-city':id);if(!place)return;
       preferred=place.id;const [x,z]=atlasPosition(place.longitude,place.latitude);
       const [sx,sy,sz]=localScales(place.latitude,place.localR);
@@ -151,11 +151,14 @@ export async function mountAtlas(ui: AtlasUI) {
       if(prior){prior.mesh.material=prior.material;prior=null;}
       ui.select.value='';ui.coast.value='';
       controls.target.set(x+dx*sx,dy*sy,z+dz*sz);
-      camera.position.copy(controls.target).add(new Vector3(-1.65,place.kind==='coast'?1.85:1.12,2.65));
+      camera.position.copy(controls.target).add(cityHallFocus==='city-hall-northeast'
+        ?new Vector3(2.65,.95,-1.95)
+        :new Vector3(-1.65,place.kind==='coast'?1.85:1.12,2.65));
       const width=camera.right-camera.left,height=camera.top-camera.bottom;
       camera.zoom=Math.max(DETAIL_ZOOM,Math.min(width,height)/(cityHallFocus?.23:place.span));
       camera.updateProjectionMatrix();void atlasDetails.set(place,retry);controls.update();placeFlight();updateDetail();
-      ui.detail.textContent=cityHallFocus?'치바 시청 · 千葉市役所':place.name;
+      ui.detail.textContent=cityHallFocus==='city-hall-northeast'?'치바 시청 북동 · 기본설계 추정'
+        :cityHallFocus?'치바 시청 · 千葉市役所':place.name;
       if(writeURL)route(id);invalidate();
     }
     const viewLinks=document.querySelectorAll<HTMLAnchorElement>('a[data-atlas-place]');
@@ -190,7 +193,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const index=new Map(data.municipalities.map(c=>[c.code,c]));
     let prior: { mesh: Mesh; material: Mesh['material'] } | null=null;
     function focus(code:string) {
-      preferred=undefined;cityHallFocus=false;route();ui.coast.value='';
+      preferred=undefined;cityHallFocus=undefined;route();ui.coast.value='';
       if(prior){prior.mesh.material=prior.material;prior=null;}
       const city=index.get(code),mesh=parts.get(code);
       controls.target.set(...(city?.position??([0,0,0] as const)));
