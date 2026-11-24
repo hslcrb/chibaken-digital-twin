@@ -104,3 +104,26 @@ test('camera geometry includes existing surveyed and built solids, never the sea
  for(const n of ['PLATEAU_LoD2_wall','GSI_measured_town_ground','GSI_mapped_building_roofs','Measuredcoastalterrain','Light_masonry','Exterior_painted_trim','Tateyama_Sunset_Pier','GSI_outline-derived_town_roofs']) assert.ok(isDetailSolid(n),n);
  for(const n of ['Harbor_water_plane','Illustrative_surface_water','Katakai_Pacific_surf_water','Pacific_surface_·_shore_distance_color','GSI_road_centerlines','Coastal_shelter-belt','Hamanabuto_landmark_marker']) assert.ok(!isDetailSolid(n),n);
 });
+
+test('City Hall is a preset within the Chiba atlas, with two georeferenced facade layers',async()=>{
+ const {legacyView,cityHallOffset}=await import('../src/unified-geometry.ts');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ assert.equal(legacyView('/','?view=city-hall'),'city-hall');
+ assert.deepEqual(cityHallOffset,[-4,26,591]);
+ const file=readFileSync(new URL('../public/assets/city/chiba-cityhall.glb',import.meta.url));
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ assert.ok(file.byteLength<600_000);
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+ assert.equal(scene.children.length,8);
+ for(const [side,source] of [['southwest',64],['southeast',67]]){
+  const layer=scene.children.filter(x=>x.name.includes(side));
+  assert.equal(layer.length,4);
+  assert.ok(layer.every(x=>x.userData.source_wall_faces===source&&x.userData.photo_inferred));
+  assert.ok(layer.some(x=>x.name.endsWith('Warm_louvre')));
+  for(const mesh of layer){
+   mesh.geometry.computeBoundingBox();
+   const {min,max}=mesh.geometry.boundingBox;
+   assert.ok(min.x>-78&&max.x<77&&min.y>2.6&&max.y<56&&min.z>539&&max.z<649);
+  }
+ }
+});

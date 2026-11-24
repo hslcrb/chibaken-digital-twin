@@ -27,7 +27,7 @@ export function nearDetail<T extends Place>(places:readonly T[],x:number,z:numbe
  return closest;
 }
 const coastIds=new Set(['inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama']);
-const allIds=new Set([...coastIds,'chiba-city','tako-town','otaki-town']);
+const allIds=new Set([...coastIds,'chiba-city','city-hall','tako-town','otaki-town']);
 export function legacyView(path:string,query:string):string|undefined {
  const params=new URLSearchParams(query);
  if(path.endsWith('/city.html'))return 'chiba-city';
@@ -51,3 +51,5 @@ export function patchBlend(x:number,z:number,p:PatchFeather) {
  const t=Math.max(0,Math.min(1,patchEdge(x,z,p)/p.inset));
  return t*t*(3-2*t);
 }
+
+export const cityHallOffset = [-4,26,591] as const; // CityGLB metres, Y-up and south-positive Z.

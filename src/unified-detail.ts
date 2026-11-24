@@ -84,6 +84,25 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  let desired:DetailPlace|undefined, active:DetailPlace|undefined, request:AbortController|undefined;
  const cache=new Map<string,{group:Group; planes:Plane[]|null;patch?:PatchFeather}>();
+ let cityHallNear=false;
+ const attempted=new WeakSet<Group>();
+ const enrichedCaption=' · 치바 시청 두 면의 창호·루버 근사';
+ async function cityHall(group:Group){
+  if(attempted.has(group))return;attempted.add(group);
+  const load=new AbortController(), timeout=setTimeout(()=>load.abort(),7000);
+  let model:Group|undefined;
+  try{
+   const response=await fetch(base+'assets/city/chiba-cityhall.glb',{signal:load.signal});
+   if(!response.ok)throw new Error('Hall response '+response.status);
+   const bytes=await response.arrayBuffer();
+   if(bytes.byteLength>600000 || bytes.byteLength<20)throw new Error('Hall geometry exceeds budget');
+   model=(await loader.parseAsync(bytes,'')).scene;
+   if(!model.children.some(o=>o.name.includes('Warm_louvre'))||cache.get('chiba-city')?.group!==group){dispose(model);return;}
+   group.add(model);group.userData.cityHall=true;
+   if(active?.id==='chiba-city')show(active,active.caption+enrichedCaption);
+  }catch(e){if(model&&!model.parent)dispose(model);console.warn('Optional City Hall facade could not load',e);}
+  finally{clearTimeout(timeout);}
+ }
  function show(place:DetailPlace|undefined,state:string){
   active=place;
   for(const [id,asset] of cache)asset.group.visible=id===place?.id;
@@ -93,7 +112,8 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
   if(desired?.id===place?.id&&!retry)return;
   desired=place;request?.abort();request=undefined;
   if(!place){show(undefined,'');return;}
-  if(cache.has(place.id)){show(place,place.caption);return;}
+  const cached=cache.get(place.id);
+  if(cached){show(place,place.caption+(cached.group.userData.cityHall?enrichedCaption:''));return;}
   const current=new AbortController();request=current;
   show(undefined,place.name+' 상세 지형을 불러오는 중…');
   // Do not allow a slow optional patch to hold the atlas hostage.
@@ -118,6 +138,7 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
     const old=cache.get(first)!;old.group.removeFromParent();dispose(old.group);cache.delete(first);
    }
    show(place,place.caption);
+   if(place.id==='chiba-city'&&cityHallNear)void cityHall(group);
   }catch(error){
    if(group && !cache.has(place.id))dispose(group);
    if(request!==current)return;
@@ -128,5 +149,10 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
    if(request===current)request=undefined;
   }
  }
- return {set,get active(){return active;},get solidGroup(){return active?cache.get(active.id)?.group:undefined;}};
+ function setCityHallNear(near:boolean){
+  cityHallNear=near;
+  const group=cache.get('chiba-city')?.group;
+  if(near&&group)void cityHall(group);
+ }
+ return {set,setCityHallNear,get active(){return active;},get solidGroup(){return active?cache.get(active.id)?.group:undefined;}};
 }
