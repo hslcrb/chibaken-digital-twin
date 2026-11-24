@@ -1,10 +1,12 @@
-import {Box3, Mesh, Plane, Texture, Vector2, Vector3} from 'three';
+import {Box3, Mesh, Plane, Texture, Vector3} from 'three';
 import type {Group,Material,Object3D,Scene} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import sites from '../tooling/coast_sites.json';
 import {findMeasuredTerrain,repairStrataNormals} from './coast-geometry';
 import {atlasPosition,localScales} from './unified-geometry';
+import type {PatchFeather} from './unified-geometry';
+import {groundTransition} from './ground-transition';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
@@ -43,24 +45,16 @@ function makeCutout(bounds:Box3, inset:number):Plane[]{
 // Keep coarse ground under the outer transition, so an edge is a change in
 // survey resolution rather than a rectangular void. Fade only land here; buildings
 // and mapped waterways are kept opaque. Coast layers still use exact patch limits.
-function featherGround(group:Group,bounds:Box3,inset:number){
+function featherGround(group:Group,bounds:Box3,inset:number):PatchFeather|undefined{
  const terrain=group.children.find(o=>o instanceof Mesh && /^GSI[ _]/.test(o.name));
  if(!(terrain instanceof Mesh))return;
- for(const mat of [terrain.material].flat()){
-  mat.transparent=true;
-  mat.customProgramCacheKey=()=>'regional-ground-transition-v1';
-  mat.onBeforeCompile=(shader:{uniforms:Record<string,{value:unknown}>;vertexShader:string;fragmentShader:string})=>{
-    shader.uniforms.patchLow={value:new Vector2(bounds.min.x,bounds.min.z)};
-    shader.uniforms.patchHigh={value:new Vector2(bounds.max.x,bounds.max.z)};
-    shader.uniforms.patchFade={value:inset};
-    shader.vertexShader=shader.vertexShader
-      .replace('#include <common>','#include <common>\nvarying vec2 vAtlasPatch;')
-      .replace('#include <begin_vertex>','#include <begin_vertex>\nvAtlasPatch = (modelMatrix * vec4(transformed, 1.0)).xz;');
-    shader.fragmentShader=shader.fragmentShader
-      .replace('#include <common>','#include <common>\nvarying vec2 vAtlasPatch;\nuniform vec2 patchLow;\nuniform vec2 patchHigh;\nuniform float patchFade;')
-      .replace('#include <alphatest_fragment>','vec2 patchEdge = min(vAtlasPatch - patchLow, patchHigh - vAtlasPatch);\ndiffuseColor.a *= smoothstep(0.0, patchFade, min(patchEdge.x, patchEdge.y));\n#include <alphatest_fragment>');
-  };
- }
+ // Use only land bounds. Buildings or waterways can protrude beyond a local survey.
+ const land=new Box3().setFromObject(terrain);
+ if(land.isEmpty()||!bounds.containsBox(land))return;
+ const patch={lowX:land.min.x,lowZ:land.min.z,highX:land.max.x,highZ:land.max.z,
+  round:inset*.9,inset};
+ for(const mat of [terrain.material].flat())groundTransition(mat,'detail',patch);
+ return patch;
 }
 function extent(place:DetailPlace,group:Group):Box3{
  if(place.kind==='coast'){
@@ -83,14 +77,14 @@ function extent(place:DetailPlace,group:Group):Box3{
  if(bounds.isEmpty() || bounds.max.x-bounds.min.x>12 || bounds.max.z-bounds.min.z>12)throw new Error('Detail outside regional bounds');
  return bounds;
 }
-export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string)=>void}){
+export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string,patch?:PatchFeather)=>void}){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  let desired:DetailPlace|undefined, active:DetailPlace|undefined, request:AbortController|undefined;
- const cache=new Map<string,{group:Group; planes:Plane[]}>();
+ const cache=new Map<string,{group:Group; planes:Plane[]|null;patch?:PatchFeather}>();
  function show(place:DetailPlace|undefined,state:string){
   active=place;
   for(const [id,asset] of cache)asset.group.visible=id===place?.id;
-  changed(place,place?cache.get(place.id)?.planes??null:null,state);
+  changed(place,place?cache.get(place.id)?.planes??null:null,state,place?cache.get(place.id)?.patch:undefined);
  }
  async function set(place?:DetailPlace,retry=false){
   if(desired?.id===place?.id&&!retry)return;
@@ -113,9 +107,9 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group);
-   const inset=place.kind==='city'?.28:place.kind==='town'?.13:0;
-   if(inset)featherGround(group,bounds,inset);
-   cache.set(place.id,{group,planes:makeCutout(bounds,inset)});scene.add(group);
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:0;
+   const patch=inset?featherGround(group,bounds,inset):undefined;
+   cache.set(place.id,{group,patch,planes:patch?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
     const first=cache.keys().next().value!;
     const old=cache.get(first)!;old.group.removeFromParent();dispose(old.group);cache.delete(first);

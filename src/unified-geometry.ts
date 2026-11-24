@@ -38,3 +38,16 @@ export function legacyView(path:string,query:string):string|undefined {
  const id=params.get('view')??'';
  return allIds.has(id)?id:undefined;
 }
+
+export interface PatchFeather {
+ lowX:number; lowZ:number; highX:number; highZ:number; round:number; inset:number;
+}
+export function patchEdge(x:number,z:number,p:PatchFeather) {
+ const dx=Math.abs(x-(p.lowX+p.highX)*.5)-(p.highX-p.lowX)*.5+p.round;
+ const dz=Math.abs(z-(p.lowZ+p.highZ)*.5)-(p.highZ-p.lowZ)*.5+p.round;
+ return p.round-Math.hypot(Math.max(dx,0),Math.max(dz,0))-Math.min(Math.max(dx,dz),0);
+}
+export function patchBlend(x:number,z:number,p:PatchFeather) {
+ const t=Math.max(0,Math.min(1,patchEdge(x,z,p)/p.inset));
+ return t*t*(3-2*t);
+}

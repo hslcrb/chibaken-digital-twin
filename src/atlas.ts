@@ -3,6 +3,7 @@ import { AmbientLight, Color, DirectionalLight, Group, Mesh, MeshStandardMateria
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Object3D } from 'three';
+import {groundTransition} from './ground-transition';
 import {detailPlaces,initAtlasDetails} from './unified-detail';
 import {atlasPosition,closeGroundY,DETAIL_ZOOM,legacyView,localScales,MAX_ATLAS_ZOOM,nearDetail} from './unified-geometry';
 import { coastViews, coastTarget, initMarine } from './marine';
@@ -65,7 +66,9 @@ export async function mountAtlas(ui: AtlasUI) {
     let preferred:string|undefined;
     let railLayer: Group | null = null;
     let railLoad: Promise<void> | null = null;
-    const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state){
+    const materials=[baseTerrain.material].flat();
+    const regionalUpdates=materials.map(mat=>groundTransition(mat,'regional'));
+    const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state,patch){
       const detail=!!place;
       // At close range remove the overview-only elevation bias and exaggeration.
       // Both local assets and the nearby regional terrain use the same 1:1 datum.
@@ -74,7 +77,7 @@ export async function mountAtlas(ui: AtlasUI) {
         group.scale.y=detail?1/9:1;
         group.position.y=detail?closeGroundY(0):0;
       }
-      const materials=[baseTerrain.material].flat();
+      for(const update of regionalUpdates)update(patch);
       for(const mat of materials){mat.clippingPlanes=planes;mat.clipIntersection=true;}
       ui.relief.textContent=detail?'1×':'9×';
       ui.detailStatus.textContent=state;ui.view.dataset.detail=place?.id??'';

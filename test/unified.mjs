@@ -60,3 +60,14 @@ test('inland town GLBs carry actual GSI polygons and measured terrain at 1:1 ver
   assert.ok(sx>0&&sz>0);
  }
 });
+
+test('city/town blend shares an aligned rounded core and keeps the outside visible',async()=>{
+ const {patchEdge,patchBlend}=await import('../src/unified-geometry.ts');
+ const bounds={lowX:10,lowZ:15,highX:14,highZ:18,round:.45,inset:.4};
+ assert.ok(patchEdge(10,15,bounds)<0);
+ assert.equal(patchBlend(10,16,bounds),0);
+ assert.ok(Math.abs(patchBlend(10.2,16,bounds)-.5)<1e-10);
+ assert.equal(patchBlend(12,16,bounds),1);
+ assert.ok(patchEdge(10.4,15.4,bounds)<bounds.inset);
+ assert.equal(patchBlend(9.9,16,bounds),0);
+});
