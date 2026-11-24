@@ -41,3 +41,5 @@ python -m unittest discover -s test
 [니에몬지마·후토미 3D](https://twin.chibaken.rhee.life/?view=niemonjima): 보소반도 남쪽의 암반 섬, 후토미와 이어지는 바닷길을 실제 표고 위에 모델링했습니다. [출처·개발기와 Blender 스틸 2장](docs/NIEMONJIMA.ko.md).
 
 [다테야마만·유히 잔교 3D](https://twin.chibaken.rhee.life/?view=tateyama): 도쿄만 입구 쪽 잔교의 T자 평면과 방파제, 보소반도 남서안의 해변을 8m 표본 표고에서 봅니다. [개발기·자료·Blender 렌더](docs/TATEYAMA.ko.md).
+
+[치바 시청 북동 고층부](https://twin.chibaken.rhee.life/?view=city-hall-northeast): PLATEAU 외피 위에 공개 기본설계의 띠창을 근사했습니다. [중간 개발기와 전후 렌더](docs/CHIBA-INTERIM-RESEARCH.ko.md).
