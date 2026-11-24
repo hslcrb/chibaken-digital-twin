@@ -10,6 +10,7 @@ import katakai
 import byobugaura
 import niemonjima
 import tateyama
+import porttower_facade as glazing
 args=argparse.ArgumentParser()
 args.add_argument('--site',choices=('inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama'),required=True)
 args=args.parse_args(sys.argv[sys.argv.index('--')+1:])
@@ -188,8 +189,8 @@ if site=='futtsu':
             oriented_box(ax+(bx-ax)*t,ay+(by-ay)*t,z0+(z1-z0)*t,.45,1.30,.105,patina,psi)
 
 if site=='porttower':
-    # Facility operator's current dimensions. The outer glass geometry intentionally
-    # omits interior and engineering details; subdivisions approximate the facade rhythm.
+    # 외피 제원과 유리 모듈은 운영사 자료, 줄눈과 부분 조각은 추정.
+    # Operator dimensions + glass modules; seams and partial edge panes are inferred.
     EW,NS=15.12,26.18
     diamond=[(EW/2,0),(0,NS/2),(-EW/2,0),(0,-NS/2)]
     def shell(pts,z0,z1,material):
@@ -199,20 +200,27 @@ if site=='porttower':
         f.append(tuple(range(n,n*2)));mesh_to_mat(v,f,material)
     shell([(x*.989,y*.989) for x,y in diamond],0,125.15,dark)
     shell(diamond,124.63,125.15,trim)
-    # The colored facade panels stand proud of the dark joints.
+    # Each panel rests in the real facade plane. No opaque cube is placed in
+    # front of it; joints reveal the inset core and finish behind the glass.
     panel_v=[];panel_f=[];panel_c=[]
+    cladding_bottom,cladding_top=.42,124.63
+    rows=glazing.spans(cladding_top-cladding_bottom,glazing.GLASS_HEIGHT,.022)
     for side,(a,b) in enumerate(zip(diamond,diamond[1:]+diamond[:1])):
-        for j in range(127):
-            z0=j*125.10/127+.021;z1=(j+1)*125.10/127-.021
-            for i in range(11):
-                t0=(i+.024)/11;t1=(i+1-.024)/11
-                xy=lambda t:(a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t)
+        side_len=math.dist(a,b)
+        columns=glazing.spans(side_len,glazing.GLASS_WIDTH,.028)
+        def facade_point(x,z):
+            t=x/side_len
+            return a[0]*(1-t)+b[0]*t,a[1]*(1-t)+b[1]*t,ground+cladding_bottom+z
+        for j,(z0,z1) in enumerate(rows):
+            for i,(x0,x1) in enumerate(columns):
                 k=len(panel_v)
-                panel_v.extend([(x,y,ground+z) for t,z in [(t0,z0),(t1,z0),(t1,z1),(t0,z1)] for x,y in [xy(t)]])
+                panel_v.extend([facade_point(x0,z0),facade_point(x1,z0),facade_point(x1,z1),facade_point(x0,z1)])
                 panel_f.append((k,k+1,k+2,k+3))
-                q=0.49+.23*math.sin(j*.18+i*.76+side*1.6)+.12*math.sin(j*.63-i*.12)
-                band=1.23 if 105<=z0<=118 else 1
-                panel_c.extend([(band*(.075+q*.087),band*(.162+q*.178),band*(.187+q*.190))]*4)
+                # A subtle pane-to-pane shift, not a fake reflected stripe.
+                # Sky reflection is prescribed separately in the web material.
+                q=((j*13+i*17+side*5)%19)/19-.5
+                observation=1.10 if 104.5 <= cladding_bottom+(z0+z1)/2 <= 115.0 else 1
+                panel_c.extend([(observation*(.118+q*.029),observation*(.246+q*.037),observation*(.288+q*.051))]*4)
     # Visitor plaza uses a photographed triangular outline as a motif, not a surveyed parcel.
     plaza=mater('Port park plaza · interpreted',(0.46,.43,.39),.88)
     v=[(x,y,ground+.06) for x,y in [(-19,-11),(29,-34),(18,28),(-21,21)]]
@@ -255,12 +263,17 @@ def colored_mesh(name,v,f,c,rough,collection=terrain):
     for poly in obj.data.polygons:poly.use_smooth=True
     return obj
 if site=='porttower':
-    facade=colored_mesh('Half-mirror glazing study',panel_v,panel_f,panel_c,.27,towers)
-    facade.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=.23
+    facade=colored_mesh('Half-mirror glazing study',panel_v,panel_f,panel_c,.17,towers)
+    facade.data.materials[0].node_tree.nodes.get('Principled BSDF').inputs['Metallic'].default_value=.58
     facade['landmark']=site
     facade['tower_height_m']=125.15
     facade['published_tip_height_m']=137.25
     facade['facade_study_panels']=len(panel_f)
+    facade['published_panes']=glazing.PUBLISHED_COUNT
+    facade['published_pane_width_m']=glazing.GLASS_WIDTH
+    facade['published_pane_height_m']=glazing.GLASS_HEIGHT
+    facade['glazing_source']=glazing.SOURCE
+    facade['pane_layout']='full-scale regular pane module; edge cuts, seams and band placement inferred; not as built'
     facade['ew_m']=15.12
     facade['ns_m']=26.18
     facade['source']=model['site']['source']
@@ -352,6 +365,7 @@ elif site=='sunosaki':
 elif site=='porttower':
     c=camera('Port Tower close',(-190,-260,109),(0,0,ground+67),231)
     overview=camera('Port Park from Tokyo Bay',(-440,-535,374),(29,25,ground+22),514)
+    facade_camera=camera('Port Tower facade module',(-85,-108,120),(0,0,110),37)
 elif site=='katakai':
     c=camera('Katakai from the Pacific',(569,-467,282),(118,-204,0),670)
     overview=camera('Kujukuri overview',(794,-805,750),(113,-158,0),1080)
@@ -414,6 +428,8 @@ bpy.ops.export_scene.gltf(filepath=str(ROOT/'public/assets/coast'/f'{site}.glb')
 close,far={'katakai':('surf','overview'),
            'byobugaura':('strata','overview'),
            'niemonjima':('island','overview'), 'tateyama':('pier','overview')}.get(site,('tower','headland'))
-for cam,suffix in [(c,close),(overview,far)]:
+views=[(c,close),(overview,far)]
+if site=='porttower': views.append((facade_camera,'facade-detail'))
+for cam,suffix in views:
     scene.camera=cam;scene.render.filepath=str(ROOT/'docs/renders'/f'{site}-{suffix}.jpg')
     bpy.ops.render.render(write_still=True)

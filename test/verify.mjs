@@ -200,9 +200,25 @@ test('Port Tower GLB retains official tower body, diamond dimensions and antenna
   assert.ok(info.cells.flat().some(x=>x===null),'study must reach the port water');
   assert.ok(readFileSync(from('public/assets/coast/porttower.jpg')).equals(readFileSync(from('docs/renders/porttower-tower.jpg'))));
   const file=readFileSync(from('public/assets/coast/porttower.glb'));
-  assert.ok(file.length<2_200_000);
+  assert.ok(file.length<2_500_000);
   const {scene}=await new GLTFLoader().parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
-  const panels=scene.children.find(x=>x.userData.facade_study_panels===5588);
+  const panels=scene.children.find(x=>x.userData.published_panes===5571);
+  assert.equal(panels.userData.published_pane_width_m,1.375);
+  assert.equal(panels.userData.published_pane_height_m,.875);
+  assert.ok(Math.abs(panels.material.roughness-.17)<1e-6);
+  const pos=panels.geometry.getAttribute('position'), idx=panels.geometry.index;
+  assert.equal(idx.count,panels.userData.facade_study_panels*6);
+  let moduleTriangles=0;
+  for(let i=0;i<idx.count;i+=3){
+    const verts=[idx.getX(i),idx.getX(i+1),idx.getX(i+2)];
+    const ys=verts.map(j=>pos.getY(j));
+    const heights=Math.max(...ys)-Math.min(...ys);
+    let horizontal=0;
+    for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)horizontal=Math.max(horizontal,Math.hypot(pos.getX(verts[a])-pos.getX(verts[b]),pos.getZ(verts[a])-pos.getZ(verts[b])));
+    assert.ok(heights<=.8751&&horizontal<=1.3751,'inferred elsewhere must not exceed standard dimensions');
+    if(Math.abs(heights-.875)<.0001&&Math.abs(horizontal-1.375)<.0001)moduleTriangles++;
+  }
+  assert.ok(moduleTriangles>idx.count/5,'regular glass dimensions must dominate the actual triangle geometry');
   assert.equal(panels.userData.tower_height_m,125.15);
   function bounds(name){
     const mesh=scene.getObjectByName(name.replaceAll(" ","_"));
