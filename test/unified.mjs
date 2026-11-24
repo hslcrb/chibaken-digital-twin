@@ -71,3 +71,36 @@ test('city/town blend shares an aligned rounded core and keeps the outside visib
  assert.ok(patchEdge(10.4,15.4,bounds)<bounds.inset);
  assert.equal(patchBlend(9.9,16,bounds),0);
 });
+
+test('camera sweep stops at solid triangles but does not forbid clear space beside walls',async()=>{
+ const {TriangleGrid,slide}=await import('../src/camera-collision.ts');
+ const {Vector3,Triangle}=await import('three');
+ const p=(x,y,z)=>new Vector3(x,y,z);
+ const grid=new TriangleGrid(1);
+ grid.add(new Triangle(p(0,0,-1),p(0,1,-1),p(0,0,1)));
+ grid.add(new Triangle(p(0,1,-1),p(0,1,1),p(0,0,1)));
+ const stop=slide([grid],p(-2,.5,0),p(4,0,0),.05);
+ assert.ok(stop.x<-.049&&stop.x>-.06);
+ assert.ok(slide([grid],p(-2,2,0),p(4,0,0),.05).x>1.99);
+ assert.ok(slide([grid],p(-2,.5,1.2),p(4,0,0),.05).x>1.99);
+ assert.ok(slide([grid],p(-.052,.5,0),p(.3,0,.7),.05).z>.6);
+});
+
+test('camera body cannot graze through a roof edge or floor but can pass an actual opening',async()=>{
+ const {TriangleGrid,slide}=await import('../src/camera-collision.ts');
+ const {Vector3,Triangle}=await import('three');
+ const p=(x,y,z)=>new Vector3(x,y,z);
+ const grid=new TriangleGrid(.3);
+ grid.add(new Triangle(p(0,0,0),p(1,0,0),p(0,0,1)));
+ assert.ok(slide([grid],p(.2,1,.2),p(0,-2,0),.1).y>=.1);
+ const near=slide([grid],p(-.05,.4,.3),p(0,-.8,0),.1);
+ assert.ok(near.x<-.05||near.y>.05,'the body, not just the camera center, touches that edge');
+ const clear=slide([grid],p(-.11,.4,.3),p(0,-.8,0),.1);
+ assert.ok(clear.y<-.39);
+});
+
+test('camera geometry includes existing surveyed and built solids, never the sea render layer',async()=>{
+ const {isDetailSolid}=await import('../src/camera-collision.ts');
+ for(const n of ['PLATEAU_LoD2_wall','GSI_measured_town_ground','GSI_mapped_building_roofs','Measuredcoastalterrain','Light_masonry','Exterior_painted_trim','Tateyama_Sunset_Pier','GSI_outline-derived_town_roofs']) assert.ok(isDetailSolid(n),n);
+ for(const n of ['Harbor_water_plane','Illustrative_surface_water','Katakai_Pacific_surf_water','Pacific_surface_·_shore_distance_color','GSI_road_centerlines','Coastal_shelter-belt','Hamanabuto_landmark_marker']) assert.ok(!isDetailSolid(n),n);
+});
