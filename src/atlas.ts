@@ -1,4 +1,4 @@
-import { AmbientLight, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera,
+import { AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera,
   Ray, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -12,6 +12,7 @@ import {groundTransition} from './ground-transition';
 import {detailPlaces,initAtlasDetails} from './unified-detail';
 import {atlasPosition,closeGroundY,DETAIL_ZOOM,legacyView,localScales,MAX_ATLAS_ZOOM,nearDetail} from './unified-geometry';
 import { coastViews, coastTarget, initMarine } from './marine';
+import {fitOverviewDepth} from './orbit-depth';
 
 interface Municipality { code: string; name: string; longitude: number; latitude: number; position: [number, number, number] }
 interface Manifest { municipalities: Municipality[] }
@@ -26,6 +27,10 @@ export async function mountAtlas(ui: AtlasUI) {
   scene.add(new AmbientLight(0xffffff, 1.65));
   const sun = new DirectionalLight(0xfff8db, 2);sun.position.set(-40,60,-28);scene.add(sun);
   const camera = new OrthographicCamera(-75,75,75,-75,.0005,550);
+  const overviewCamera = new OrthographicCamera();
+  const overviewBounds = new Box3();
+  let closeOrbit=false;
+  const orbitView = () => closeOrbit ? camera : fitOverviewDepth(camera,overviewCamera,overviewBounds);
   const offset = new Vector3(-72,140,115);
   camera.position.copy(offset);
   let flight:ReturnType<typeof freeCamera>|undefined;
@@ -34,7 +39,7 @@ export async function mountAtlas(ui: AtlasUI) {
   controls.minZoom=.7; controls.maxZoom=MAX_ATLAS_ZOOM; controls.enableDamping=false; controls.update();
   let frame = 0;
   // Render only after interaction, resize, asset arrival or a layer change.
-  const invalidate = () => {if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,flight?.active?flight.camera:camera)});};
+  const invalidate = () => {if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,flight?.active?flight.camera:orbitView())});};
   controls.addEventListener('change', invalidate);
   ui.view.append(renderer.domElement);
   const resize = () => {
@@ -68,7 +73,9 @@ export async function mountAtlas(ui: AtlasUI) {
     for(const mesh of findMeshes){outlines.attach(mesh); parts.set(mesh.userData.city_code,mesh)}
     if(parts.size!==54)throw new Error('Incomplete GLB boundaries');
     scene.add(model.scene,outlines);
-    const marine=initMarine({scene,base,fallback:model.scene.getObjectByName('Ocean'),select:ui.ocean,status:ui.marineStatus,invalidate});
+    // Cache the loaded atlas bounds; include the marine asset when it arrives.
+    overviewBounds.setFromObject(model.scene);
+    const marine=initMarine({scene,base,fallback:model.scene.getObjectByName('Ocean'),select:ui.ocean,status:ui.marineStatus,invalidate,loaded:marineRoot=>overviewBounds.expandByObject(marineRoot)});
     const baseTerrain=model.scene.getObjectByName('ChibaTerrain');
     if(!(baseTerrain instanceof Mesh))throw new Error('Missing atlas ground');
     const atlasGround=baseTerrain;
@@ -107,7 +114,7 @@ export async function mountAtlas(ui: AtlasUI) {
       ui.relief.textContent=actual?'1×':'9×';
     }
     const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state,patch){
-      const detail=!!place;lastDetailActive=detail;
+      const detail=!!place;lastDetailActive=closeOrbit=detail;
       activePlanes=planes;activePatch=patch;
       baseRelief(detail);
       for(const update of regionalUpdates)update(patch);
@@ -270,7 +277,7 @@ export async function mountAtlas(ui: AtlasUI) {
     canvas.addEventListener('pointerup',e=>{
       if(flight?.active||!pointer||e.button!==0||Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)return;
       const rect=canvas.getBoundingClientRect();
-      ray.setFromCamera(new Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
+      ray.setFromCamera(new Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),orbitView());
       const hit=outlines.visible?ray.intersectObjects< Object3D >(findMeshes,false)[0]:null;
       if(hit)focus(hit.object.userData.city_code);
       else if(marine.bed){

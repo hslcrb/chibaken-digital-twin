@@ -21,9 +21,9 @@ export function depthReadout(worldY: number, exaggeration: number): string {
 }
 interface Options {
   scene: Scene; base: string; fallback: Object3D|undefined; select: HTMLSelectElement;
-  status: HTMLElement; invalidate: () => void;
+  status: HTMLElement; invalidate: () => void; loaded?: (marineRoot:Object3D) => void;
 }
-export function initMarine({scene,base,fallback,select,status,invalidate}: Options) {
+export function initMarine({scene,base,fallback,select,status,invalidate,loaded}: Options) {
   let water: Mesh | null=null, bed: Mesh | null=null, context: Mesh | null=null;
   let load: Promise<void>|null=null;
   let depthScale=0;
@@ -46,7 +46,7 @@ export function initMarine({scene,base,fallback,select,status,invalidate}: Optio
         throw new Error('Incomplete marine assets');
       depthScale=Number(nextBed.userData.vertical_exaggeration);
       if(!(depthScale>0))throw new Error('Invalid ETOPO display scale');
-      water=nextWater;bed=nextBed;context=nextContext;scene.add(ocean);
+      water=nextWater;bed=nextBed;context=nextContext;scene.add(ocean);loaded?.(ocean);
       select.dataset.loaded='true';apply();
     }).catch(error=>{
       select.value='surface';

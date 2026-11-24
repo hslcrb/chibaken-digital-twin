@@ -141,3 +141,26 @@ test('City Hall is a preset within the Chiba atlas, with measured southern shell
   }
  }
 });
+
+test('overview depth keeps a low orbit from horizontally cutting the atlas without moving its controls',async()=>{
+ const {Box3,OrthographicCamera,Vector3}=await import('three');
+ const {fitOverviewDepth}=await import('../src/orbit-depth.ts');
+ const camera=new OrthographicCamera(-110,110,70,-70,.0005,550);
+ camera.zoom=.9;camera.position.set(-8,15,36);camera.lookAt(5,-55,-31);
+ camera.updateProjectionMatrix();camera.updateMatrixWorld();
+ const points=[new Vector3(0,0,-33),new Vector3(-4,0,60),new Vector3(14,-.08,63)];
+ const before=points.map(point=>point.clone().project(camera));
+ assert.ok(before[1].z < -1,'reproduction: foreground lies in front of the original near plane');
+ assert.ok(Math.abs(before[1].y)<1,'cut point is inside the viewport');
+ const bounds=new Box3(new Vector3(-300,-10,-300),new Vector3(300,8,300));
+ const fitted=fitOverviewDepth(camera,new OrthographicCamera(),bounds);
+ assert.notEqual(fitted,camera);
+ assert.deepEqual(camera.position.toArray(),[-8,15,36]);
+ assert.equal(camera.far,550);
+ for(const [i,point] of points.entries()){
+  const clipped=point.clone().project(fitted);
+  assert.ok(clipped.z>-1&&clipped.z<1);
+  assert.ok(Math.abs(clipped.x-before[i].x)<1e-12);
+  assert.ok(Math.abs(clipped.y-before[i].y)<1e-12);
+ }
+});
