@@ -1,8 +1,13 @@
 import { AmbientLight, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera,
-  Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
+  Ray, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import type { Object3D } from 'three';
+import {collidableTriangles,isDetailSolid} from './camera-collision';
+import type {TriangleGrid} from './camera-collision';
+import {freeCamera} from './free-camera';
+import type { PatchFeather } from './unified-geometry';
+import {patchEdge} from './unified-geometry';
 import {groundTransition} from './ground-transition';
 import {detailPlaces,initAtlasDetails} from './unified-detail';
 import {atlasPosition,closeGroundY,DETAIL_ZOOM,legacyView,localScales,MAX_ATLAS_ZOOM,nearDetail} from './unified-geometry';
@@ -23,19 +28,22 @@ export async function mountAtlas(ui: AtlasUI) {
   const camera = new OrthographicCamera(-75,75,75,-75,.0005,550);
   const offset = new Vector3(-72,140,115);
   camera.position.copy(offset);
+  let flight:ReturnType<typeof freeCamera>|undefined;
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.maxPolarAngle = Math.PI/2-.05;
   controls.minZoom=.7; controls.maxZoom=MAX_ATLAS_ZOOM; controls.enableDamping=false; controls.update();
   let frame = 0;
   // Render only after interaction, resize, asset arrival or a layer change.
-  const invalidate = () => {if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,camera)});};
+  const invalidate = () => {if(!frame)frame=requestAnimationFrame(()=>{frame=0;renderer.render(scene,flight?.active?flight.camera:camera)});};
   controls.addEventListener('change', invalidate);
   ui.view.append(renderer.domElement);
   const resize = () => {
     const w=ui.view.clientWidth,h=ui.view.clientHeight;if(!w||!h)return;
     const aspect=w/h; const half = Math.max(70,57/aspect);
     camera.left=-half*aspect;camera.right=half*aspect;camera.top=half;camera.bottom=-half;
-    camera.updateProjectionMatrix();renderer.setSize(w,h,false);invalidate();
+    camera.updateProjectionMatrix();
+    if(flight){flight.camera.aspect=aspect;flight.camera.updateProjectionMatrix();}
+    renderer.setSize(w,h,false);invalidate();
   };
   const observer = new ResizeObserver(resize);observer.observe(ui.view);resize();
   const disposeOnError=()=>{observer.disconnect();controls.dispose();if(frame)cancelAnimationFrame(frame);renderer.dispose();renderer.domElement.remove()};
@@ -63,23 +71,48 @@ export async function mountAtlas(ui: AtlasUI) {
     const marine=initMarine({scene,base,fallback:model.scene.getObjectByName('Ocean'),select:ui.ocean,status:ui.marineStatus,invalidate});
     const baseTerrain=model.scene.getObjectByName('ChibaTerrain');
     if(!(baseTerrain instanceof Mesh))throw new Error('Missing atlas ground');
+    const atlasGround=baseTerrain;
     let preferred:string|undefined;
     let railLayer: Group | null = null;
     let railLoad: Promise<void> | null = null;
     const materials=[baseTerrain.material].flat();
     const regionalUpdates=materials.map(mat=>groundTransition(mat,'regional'));
-    const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state,patch){
-      const detail=!!place;
-      // At close range remove the overview-only elevation bias and exaggeration.
-      // Both local assets and the nearby regional terrain use the same 1:1 datum.
+    let activePlanes:import('three').Plane[]|null=null;
+    let activePatch:PatchFeather|undefined;
+    let regionalGrid:TriangleGrid|undefined;
+    let detailGrid:TriangleGrid|undefined;
+    let detailRoot:Object3D|undefined;
+    function grids(){
+      regionalGrid??=collidableTriangles(atlasGround,()=>true,1.0,point=>{
+        if(activePatch&&patchEdge(point.x,point.z,activePatch)>activePatch.inset)return false;
+        if(activePlanes&&activePlanes.every(plane=>plane.distanceToPoint(point)<0))return false;
+        return true;
+      });
+      const root=atlasDetails.solidGroup;
+      if(root!==detailRoot){
+        detailRoot=root;
+        detailGrid=root?collidableTriangles(root,mesh=>isDetailSolid(mesh.name),.045):undefined;
+      }
+      return detailGrid?[regionalGrid,detailGrid]:[regionalGrid];
+    }
+    let lastDetailActive=false;
+    function baseRelief(detail:boolean){
+      const actual=detail||!!flight?.active;
       for(const group of [model.scene,outlines,railLayer]){
         if(!group)continue;
-        group.scale.y=detail?1/9:1;
-        group.position.y=detail?closeGroundY(0):0;
+        group.scale.y=actual?1/9:1;
+        group.position.y=actual?closeGroundY(0):0;
       }
+      ui.relief.textContent=actual?'1×':'9×';
+    }
+    const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state,patch){
+      const detail=!!place;lastDetailActive=detail;
+      activePlanes=planes;activePatch=patch;
+      baseRelief(detail);
       for(const update of regionalUpdates)update(patch);
       for(const mat of materials){mat.clippingPlanes=planes;mat.clipIntersection=true;}
-      ui.relief.textContent=detail?'1×':'9×';
+      if(detail&&flight?.active)liftClearance(.005);
+      if(detail&&!flight?.active)guardCloseOrbit();
       ui.detailStatus.textContent=state;ui.view.dataset.detail=place?.id??'';
       for(const link of document.querySelectorAll<HTMLAnchorElement>('a[data-atlas-place]')){
         if(link.dataset.atlasPlace===place?.id)link.setAttribute('aria-current','location');
@@ -89,10 +122,14 @@ export async function mountAtlas(ui: AtlasUI) {
       invalidate();
     }});
     function updateDetail(){
-      const place=nearDetail(detailPlaces,controls.target.x,controls.target.z,camera.zoom,preferred);
+      const position=flight?.active?flight.camera.position:controls.target;
+      const place=nearDetail(detailPlaces,position.x,position.z,flight?.active?DETAIL_ZOOM:camera.zoom,preferred);
       void atlasDetails.set(place);
     }
-    controls.addEventListener('change',updateDetail);
+    controls.addEventListener('change',()=>{
+      updateDetail();
+      if(!flight?.active&&lastDetailActive)guardCloseOrbit();
+    });
     const placeByKey=new Map(detailPlaces.map(place=>[place.id,place]));
     function route(id?:string){
       const next=new URL(location.href);
@@ -110,7 +147,7 @@ export async function mountAtlas(ui: AtlasUI) {
       camera.position.copy(controls.target).add(new Vector3(-1.65,place.kind==='coast'?1.85:1.12,2.65));
       const width=camera.right-camera.left,height=camera.top-camera.bottom;
       camera.zoom=Math.max(DETAIL_ZOOM,Math.min(width,height)/place.span);
-      camera.updateProjectionMatrix();void atlasDetails.set(place,retry);controls.update();
+      camera.updateProjectionMatrix();void atlasDetails.set(place,retry);controls.update();placeFlight();
       ui.detail.textContent=place.name;
       if(writeURL)route(id);invalidate();
     }
@@ -154,7 +191,7 @@ export async function mountAtlas(ui: AtlasUI) {
       camera.zoom=city?3.1:1;camera.updateProjectionMatrix();controls.update();
       if(city&&mesh){prior={mesh,material:mesh.material};mesh.material=selected;}
       ui.detail.textContent=city?city.name+' · '+city.latitude.toFixed(4)+'°N, '+city.longitude.toFixed(4)+'°E':'';
-      ui.select.value=city?.code??'';updateDetail();invalidate();
+      ui.select.value=city?.code??'';placeFlight();updateDetail();invalidate();
     }
     ui.select.addEventListener('change',()=>focus(ui.select.value));
     for(const [key,view] of Object.entries(coastViews))ui.coast.add(new Option(view.label,key));
@@ -165,16 +202,63 @@ export async function mountAtlas(ui: AtlasUI) {
       if(!point)return;
       controls.target.set(...coastTarget(point));camera.position.copy(controls.target).add(offset);
       camera.zoom=point.zoom;camera.updateProjectionMatrix();controls.update();
-      ui.detail.textContent=point.label;ui.coast.value=key;invalidate();
+      ui.detail.textContent=point.label;ui.coast.value=key;placeFlight();invalidate();
     });
     ui.reset.addEventListener('click',()=>focus(''));
     ui.outlines.addEventListener('change',()=>{outlines.visible=!atlasDetails.active&&ui.outlines.checked;invalidate()});
     let pointer: Vector2 | null=null;
     const ray=new Raycaster();const canvas=renderer.domElement;
-    canvas.addEventListener('pointerdown',e=>{pointer=new Vector2(e.clientX,e.clientY)});
+    const flyButton=document.querySelector<HTMLButtonElement>('#fly-camera')!;
+    const flyHint=document.querySelector<HTMLElement>('#flight-hint')!;
+    flight=freeCamera({canvas,viewport:ui.view,panel:document.querySelector<HTMLElement>('#flight-controls')!,
+      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:.75});
+    flight.camera.aspect=camera.right/camera.top;flight.camera.updateProjectionMatrix();
+    function surfaceHeight(current:Vector3){
+      const ray=new Ray(new Vector3(current.x,Math.max(current.y+.2,.7),current.z),new Vector3(0,-1,0));
+      let ground=-Infinity;
+      for(const grid of grids()){
+        const hit=grid.segment(ray,1.5,0);
+        if(hit)ground=Math.max(ground,ray.origin.y-hit.travel);
+      }
+      return ground;
+    }
+    function guardCloseOrbit(){
+      // Overview orbit is hundreds of kilometres away; this guard is for low
+      // close-mode eye positions over streamed terrain, not the look-at target.
+      if(camera.position.y>.55)return;
+      const surface=surfaceHeight(camera.position);
+      if(camera.position.y<surface+.004){camera.position.y=surface+.004;camera.lookAt(controls.target);}
+    }
+    function liftClearance(clearance:number){
+      if(!flight?.active)return;
+      const eye=flight.camera.position;
+      const surface=surfaceHeight(eye);
+      if(eye.y<surface+clearance)eye.y=surface+clearance;
+    }
+    function placeFlight(){
+      if(!flight?.active)return;
+      const aim=controls.target.clone();
+      const close=camera.zoom>=DETAIL_ZOOM;
+      if(!close){aim.y=closeGroundY(aim.y);}
+      const displacement=camera.position.clone().sub(controls.target).normalize().multiplyScalar(close?.3:11);
+      flight.place(aim.clone().add(displacement),aim);
+      liftClearance(close?.016:.22);
+    }
+    function flightMode(on:boolean){
+      flight?.setActive(on);controls.enabled=!on;
+      ui.view.dataset.camera=on?'free':'orbit';
+      flyButton.setAttribute('aria-pressed',String(on));
+      flyButton.textContent=on?'지도 시점으로':'자유 카메라';
+      flyHint.hidden=!on;pointer=null;
+      baseRelief(lastDetailActive);
+      if(on)placeFlight();else{regionalGrid=undefined;detailGrid=undefined;detailRoot=undefined;ui.view.focus({preventScroll:true});}
+      updateDetail();invalidate();
+    }
+    flyButton.disabled=false;flyButton.addEventListener('click',()=>flightMode(!flight?.active));
+    canvas.addEventListener('pointerdown',e=>{if(flight?.active)return;pointer=new Vector2(e.clientX,e.clientY)});
     canvas.addEventListener('pointercancel',()=>{pointer=null});
     canvas.addEventListener('pointerup',e=>{
-      if(!pointer||e.button!==0||Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)return;
+      if(flight?.active||!pointer||e.button!==0||Math.hypot(pointer.x-e.clientX,pointer.y-e.clientY)>6)return;
       const rect=canvas.getBoundingClientRect();
       ray.setFromCamera(new Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),camera);
       const hit=outlines.visible?ray.intersectObjects< Object3D >(findMeshes,false)[0]:null;
@@ -186,6 +270,7 @@ export async function mountAtlas(ui: AtlasUI) {
       pointer=null;
     });
     ui.view.addEventListener('keydown',e=>{
+      if(flight?.active){if(e.key==='Escape'){e.preventDefault();flightMode(false);}return;}
       const factor=e.key==='+'?1.2:e.key==='-'?1/1.2:0;if(!factor)return;
       e.preventDefault();camera.zoom=Math.max(.7,Math.min(MAX_ATLAS_ZOOM,camera.zoom*factor));camera.updateProjectionMatrix();updateDetail();invalidate();
     });

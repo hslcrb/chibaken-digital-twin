@@ -20,10 +20,16 @@
   <p id="marine-status" aria-live="polite"></p>
   <div class="close-studies"><span>지도 안에서 상세 보기</span><a href="./?view=inubosaki" data-atlas-place="inubosaki">이누보사키</a><a href="./?view=sunosaki" data-atlas-place="sunosaki">스노사키</a><a href="./?view=futtsu" data-atlas-place="futtsu">후쓰 전망탑</a><a href="./?view=chiba-city" data-atlas-place="chiba-city">치바 도심·항만</a><a href="./?view=tako-town" data-atlas-place="tako-town">다코마치</a><a href="./?view=otaki-town" data-atlas-place="otaki-town">오타키마치</a><a href="./?view=porttower" data-atlas-place="porttower">치바 포트타워</a><a href="./?view=katakai" data-atlas-place="katakai">가타카이 해변</a><a href="./?view=byobugaura" data-atlas-place="byobugaura">뵤부가우라 절벽</a><a href="./?view=niemonjima" data-atlas-place="niemonjima">니에몬지마·후토미</a><a href="./?view=tateyama" data-atlas-place="tateyama">다테야마만·유히 잔교</a></div>
   <p id="detail-layer-status" aria-live="polite"></p>
+  <button id="fly-camera" type="button" aria-pressed="false" disabled>자유 카메라</button>
+  <p id="flight-hint" class="hint" hidden>드래그·방향키로 둘러보기 · WASD 이동 · Q/E 하강/상승 · Shift 빠르게 · Esc 지도</p>
   <p class="hint">드래그로 회전 · 휠이나 두 손가락으로 확대 · 오른쪽 버튼으로 이동</p>
 </section>
 <section class="map" aria-label="치바현 3D 지도">
   <div id="viewport" tabindex="0" aria-label="3D 지도. 지도 위에서도 시정촌 경계선을 선택할 수 있습니다."></div>
+  <div class="flight-controls" id="flight-controls" hidden aria-label="자유 카메라 이동">
+    <button type="button" data-flight="KeyW" aria-label="앞으로">↑</button><button type="button" data-flight="KeyE" aria-label="상승">＋</button>
+    <button type="button" data-flight="KeyA" aria-label="왼쪽">←</button><button type="button" data-flight="KeyS" aria-label="뒤로">↓</button><button type="button" data-flight="KeyD" aria-label="오른쪽">→</button><button type="button" data-flight="KeyQ" aria-label="하강">−</button>
+  </div>
   <img id="terrain-preview" hidden alt="Blender로 렌더링한 치바현 전역과 보소반도의 지형">
   <p class="status" id="status" role="status">3D 지형을 준비하는 중…</p>
   <div class="legend"><div><span class="tree"></span> 숲</div><div><span class="field"></span> 농경지</div><div><span class="urban"></span> 시가지</div><span>위성 분류 기반 색상</span></div>

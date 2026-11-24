@@ -125,5 +125,5 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
    if(request===current)request=undefined;
   }
  }
- return {set,get active(){return active;}};
+ return {set,get active(){return active;},get solidGroup(){return active?cache.get(active.id)?.group:undefined;}};
 }

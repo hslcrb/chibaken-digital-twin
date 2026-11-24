@@ -37,3 +37,5 @@ footer .credit{flex-basis:100%;font-size:.62rem}
 #detail-layer-status{font-size:.72rem;color:var(--mint);margin:.65rem 0;line-height:1.45}
 #detail-layer-status:empty{display:none}
 .close-studies a[aria-current="location"]{font-weight:750;text-decoration-thickness:2px}
+
+.flight-controls{position:absolute;z-index:3;right:.7rem;bottom:3.2rem;display:grid;grid-template-columns:repeat(4,2.8rem);gap:.25rem;touch-action:none}.flight-controls[hidden]{display:none}.flight-controls button{background:#0d252a;color:#fff;border:1px solid #557177;min-height:2.8rem;border-radius:.45rem;touch-action:none}.flight-controls button:first-child{grid-column:2}.flight-controls button:nth-child(2){grid-column:4}
