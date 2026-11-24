@@ -1,0 +1,62 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
+import { atlasPosition, localScales, nearDetail, legacyView, DETAIL_ZOOM, closeGroundY } from '../src/unified-geometry.ts';
+
+test('real east/north coordinates map onto the atlas and metres stay 1:1 vertically', () => {
+ assert.deepEqual(atlasPosition(140.3,35.5),[0,0]);
+ const [x,z]=atlasPosition(140.10625,35.6125);
+ assert.ok(x < -17 && x > -18 && z < -12 && z > -13);
+ const [east,up,south]=localScales(35.6125,6378137);
+ assert.ok(east>.00099 && east<.00101);
+ assert.equal(up,.001);
+ assert.ok(south>.00099 && south<.00101);
+ assert.ok(Math.abs(closeGroundY(.025+25*9/1000)-.025)<1e-10);
+});
+test('only nearby detail is requested at close zoom, with bounds and preferred overlap',()=>{
+ const patches=[{id:'city',longitude:140.1,latitude:35.6,radius:3},{id:'tower',longitude:140.08,latitude:35.6,radius:.9}];
+ const [x,z]=atlasPosition(140.086,35.6);
+ assert.equal(nearDetail(patches,x,z,DETAIL_ZOOM-1),undefined);
+ assert.equal(nearDetail(patches,x,z,DETAIL_ZOOM,'city')?.id,'city');
+ assert.equal(nearDetail(patches,x,z,DETAIL_ZOOM)?.id,'tower');
+ assert.equal(nearDetail(patches,0,0,DETAIL_ZOOM),undefined);
+});
+test('old URLs target the same main scene without allowing unknown URL injection',()=>{
+ assert.equal(legacyView('/coast.html', '?site=tateyama'), 'tateyama');
+ assert.equal(legacyView('/city.html',''), 'chiba-city');
+ assert.equal(legacyView('/coast.html','?site=<script>'),'inubosaki');
+ assert.equal(legacyView('/','?view=constructor'),undefined);
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/href="\.\/\?view=chiba-city"/);
+ assert.match(html,/href="\.\/\?view=niemonjima"/);
+});
+
+test('inland town GLBs carry actual GSI polygons and measured terrain at 1:1 vertical scale',async()=>{
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {Mesh}=await import('three');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ for(const [id,count] of [['tako-town',2159],['otaki-town',1047]]){
+  const read=path=>readFileSync(new URL('../'+path,import.meta.url));
+  const src=JSON.parse(read('blender/towns/'+id+'.json'));
+  assert.equal(src.buildings.length,count);
+  assert.equal(src.stepM,20);assert.equal(src.dem.length**2,7569);
+  assert.ok(Object.keys(src.source.tiles).some(u=>u.includes('/experimental_bvmap/')));
+  assert.ok(Object.values(src.source.tiles).every(h=>/^[0-9a-f]{64}$/.test(h)));
+  const b=read('public/assets/towns/'+id+'.glb');assert.ok(b.length<1_800_000);
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),'');
+  const walls=scene.children.find(o=>o.userData.footprint_count===count);
+  assert.ok(walls instanceof Mesh);assert.match(walls.userData.height_mode,/schematic/);
+  const terrain=scene.children.find(o=>o.userData.dem_points===7569);
+  assert.ok(terrain instanceof Mesh);
+  const verts=terrain.geometry.getAttribute('position');
+  for(let i=0;i<verts.count;i+=29){
+   const x=Math.round((verts.getX(i)+src.halfM)/src.stepM);
+   const y=Math.round((-verts.getZ(i)+src.halfM)/src.stepM);
+   assert.ok(Math.abs(src.dem[y][x]-verts.getY(i))<.0001);
+  }
+  assert.ok(scene.children.some(o=>o.name.startsWith('GSI_road')));
+  assert.ok(scene.children.some(o=>o.name.startsWith('GSI_mapped_inland_water')));
+  const [sx,sy,sz]=localScales(src.reference[1]);assert.equal(sy,.001);
+  assert.ok(sx>0&&sz>0);
+ }
+});

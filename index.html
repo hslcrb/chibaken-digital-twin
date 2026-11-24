@@ -9,8 +9,8 @@
 <section class="panel" aria-labelledby="title">
   <p class="eyebrow">PREFECTURAL TERRAIN ATLAS</p>
   <h1 id="title">千葉県 <span>치바현</span></h1>
-  <p class="intro">도쿄만에서 태평양까지, 보소반도와 54개 시정촌을 한 장면에서 둘러보세요.</p>
-  <div class="facts"><div><b>54</b><small>시정촌</small></div><div><b>9×</b><small>고도 시각 확대</small></div><div><b>2025</b><small>행정경계 기준</small></div></div>
+  <p class="intro">도쿄만에서 태평양까지, 한 지도에서 지형과 실측 도시 외부, 지도에 기반한 마을을 둘러보세요.</p>
+  <div class="facts"><div><b>54</b><small>시정촌</small></div><div><b id="relief-scale">9×</b><small>고도 표시 배율</small></div><div><b>2025</b><small>행정경계 기준</small></div></div>
   <label for="municipality">시정촌 초점 이동</label>
   <select id="municipality" disabled><option value="">치바현 전체 보기</option></select>
   <div class="actions"><button id="reset" type="button" disabled>↺ 시점 초기화</button><label class="check"><input id="outlines" type="checkbox" checked disabled> 경계선</label><label class="check"><input id="rail" type="checkbox" disabled> 여객철도</label></div>
@@ -18,7 +18,8 @@
   <label for="ocean">바다 표시</label><select id="ocean" disabled><option value="surface">해수면 · 수심 색상</option><option value="bed">해저 지형 · ETOPO 2022</option></select></div>
   <p id="detail" aria-live="polite"></p>
   <p id="marine-status" aria-live="polite"></p>
-  <div class="close-studies"><span>해안·도심 3D 확대</span><a href="./coast.html?site=inubosaki">이누보사키</a><a href="./coast.html?site=sunosaki">스노사키</a><a href="./coast.html?site=futtsu">후쓰 전망탑</a><a href="./city.html">치바 도심·항만</a><a href="./coast.html?site=porttower">치바 포트타워</a><a href="./coast.html?site=katakai">가타카이 해변</a><a href="./coast.html?site=byobugaura">뵤부가우라 절벽</a><a href="./coast.html?site=niemonjima">니에몬지마·후토미</a><a href="./coast.html?site=tateyama">다테야마만·유히 잔교</a></div>
+  <div class="close-studies"><span>지도 안에서 상세 보기</span><a href="./?view=inubosaki" data-atlas-place="inubosaki">이누보사키</a><a href="./?view=sunosaki" data-atlas-place="sunosaki">스노사키</a><a href="./?view=futtsu" data-atlas-place="futtsu">후쓰 전망탑</a><a href="./?view=chiba-city" data-atlas-place="chiba-city">치바 도심·항만</a><a href="./?view=tako-town" data-atlas-place="tako-town">다코마치</a><a href="./?view=otaki-town" data-atlas-place="otaki-town">오타키마치</a><a href="./?view=porttower" data-atlas-place="porttower">치바 포트타워</a><a href="./?view=katakai" data-atlas-place="katakai">가타카이 해변</a><a href="./?view=byobugaura" data-atlas-place="byobugaura">뵤부가우라 절벽</a><a href="./?view=niemonjima" data-atlas-place="niemonjima">니에몬지마·후토미</a><a href="./?view=tateyama" data-atlas-place="tateyama">다테야마만·유히 잔교</a></div>
+  <p id="detail-layer-status" aria-live="polite"></p>
   <p class="hint">드래그로 회전 · 휠이나 두 손가락으로 확대 · 오른쪽 버튼으로 이동</p>
 </section>
 <section class="map" aria-label="치바현 3D 지도">
@@ -28,6 +29,6 @@
   <div class="legend"><div><span class="tree"></span> 숲</div><div><span class="field"></span> 농경지</div><div><span class="urban"></span> 시가지</div><span>위성 분류 기반 색상</span></div>
 </section>
 </main>
-<footer>비공식 지형 연구 · <a href="https://maps.gsi.go.jp/development/demtile.html">地理院タイル</a> · <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">国土数値情報 N03</a> · <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 N02 (CC BY 4.0)</a> · <a href="https://doi.org/10.25921/fd45-gt74">NOAA ETOPO 2022</a> · <a href="https://github.com/hslcrb/chibaken-digital-twin">GitHub</a><span class="credit"><a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</span></footer>
+<footer>비공식 지형 연구 · <a href="https://maps.gsi.go.jp/development/demtile.html">地理院タイル</a> · <a href="https://maps.gsi.go.jp/development/vt.html">国土地理院 Vector (가공)</a> · <a href="https://www.city.chiba.jp/toshi/toshi/keikaku/202505plateau.html">© 千葉市 PLATEAU</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, 가공) · <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2025.html">国土数値情報 N03</a> · <a href="https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N02-2025.html">国土交通省 N02 (CC BY 4.0)</a> · <a href="https://doi.org/10.25921/fd45-gt74">NOAA ETOPO 2022</a> · <a href="https://github.com/hslcrb/chibaken-digital-twin">GitHub</a><span class="credit"><a href="https://esa-worldcover.org/en/data-access">© ESA WorldCover project 2021</a> / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium</span></footer>
 <script type="module" src="/src/main.ts"></script>
 </body></html>

@@ -34,3 +34,6 @@ footer{flex-wrap:wrap;font-size:.68rem;color:var(--muted)}footer a{text-decorati
 
 footer .credit{flex-basis:100%;font-size:.62rem}
 .close-studies{display:flex;gap:.45rem .65rem;flex-wrap:wrap;align-items:center;font-size:.72rem;margin-top:.7rem;border-top:1px solid var(--line);padding-top:.55rem}.close-studies span{color:var(--muted)}.close-studies a{color:var(--mint);text-decoration:underline;text-underline-offset:.2rem}
+#detail-layer-status{font-size:.72rem;color:var(--mint);margin:.65rem 0;line-height:1.45}
+#detail-layer-status:empty{display:none}
+.close-studies a[aria-current="location"]{font-weight:750;text-decoration-thickness:2px}

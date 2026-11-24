@@ -221,7 +221,7 @@ test('Port Tower GLB retains official tower body, diamond dimensions and antenna
   assert.ok(Math.abs(span(0)-15.12)<.001);
   assert.ok(Math.abs(span(1)-26.18)<.001);
   for(const page of ['index.html','city.html','coast.html'])
-    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=porttower/);
+    assert.match(readFileSync(from(page),'utf8'),/(?:view=|site=)porttower/);
 });
 
 test('Katakai covers an open Pacific beach without inventing measured elevations', async()=>{
@@ -268,7 +268,7 @@ test('Katakai covers an open Pacific beach without inventing measured elevations
   assert.ok(scene.children.some(o=>o.userData.shoreline_stations===info.shoreline.length));
   assert.ok(scene.children.every(o=>o.userData.tower_height_m===undefined));
   for(const page of ['index.html','coast.html'])
-    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=katakai/);
+    assert.match(readFileSync(from(page),'utf8'),/(?:view=|site=)katakai/);
   assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/katakai-surf.jpg'))));
 });
 
@@ -356,7 +356,7 @@ test('Byobugaura multi-material Group retains measured points and its authored s
     globalThis.self=prior;globalThis.createImageBitmap=bitmap;globalThis.ProgressEvent=progressEvent;
   }
   for(const page of ['index.html','coast.html'])
-    assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=byobugaura/);
+    assert.match(readFileSync(from(page),'utf8'),/(?:view=|site=)byobugaura/);
   assert.ok(readFileSync(from(path+'.jpg')).equals(readFileSync(from('docs/renders/byobugaura-strata.jpg'))));
 });
 
@@ -388,7 +388,7 @@ test('Niemonjima preserves measured island relief and terrain gaps beside separa
   assert.ok(scene.children.some(o=>o.userData.mapped_arm_count===2));
   const sea=scene.children.find(o=>o.userData.scope?.includes('no bathymetry'));
   assert.ok(sea?.isMesh);
-  for(const path of ['index.html','coast.html'])assert.match(readFileSync(from(path),'utf8'),/coast\.html\?site=niemonjima/);
+  for(const path of ['index.html','coast.html'])assert.match(readFileSync(from(path),'utf8'),/(?:view=|site=)niemonjima/);
   assert.ok(statSync(from('blender/coast/niemonjima.blend')).size>300_000);
   assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/niemonjima-island.jpg'))));
 });
@@ -426,6 +426,7 @@ test('Tateyama terrain is measured; public pier follows its traced T junction, i
   assert.ok(scene.children.some(o=>o.userData.scope?.includes('not bathymetry')&&o!==deck));
   const urban=scene.children.find(o=>o.userData.mapped_building_masses>400);
   assert.ok(urban?.isMesh&&urban.userData.mapped_building_masses<=data.buildingMassing.length);
-  for(const page of ['index.html','coast.html'])assert.match(readFileSync(from(page),'utf8'),/coast\.html\?site=tateyama/);
+  assert.match(readFileSync(from('index.html'),'utf8'),/view=tateyama/);
+  assert.match(readFileSync(from('coast.html'),'utf8'),/unified-redirect/);
   assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/tateyama-pier.jpg'))));
 });
