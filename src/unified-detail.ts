@@ -7,6 +7,7 @@ import {findMeasuredTerrain,repairStrataNormals} from './coast-geometry';
 import {atlasPosition,localScales} from './unified-geometry';
 import type {PatchFeather} from './unified-geometry';
 import {groundTransition} from './ground-transition';
+import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
@@ -24,14 +25,15 @@ export const detailPlaces:readonly DetailPlace[]=[
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
  ...sites.map((v):DetailPlace=>({...v,radius:.96,
-  span:v.id==='tateyama'?1.25:v.id==='porttower'?1.06:1.38,kind:'coast',asset:'assets/coast/'+v.id+'.glb',
-  caption:(v.heightM===null?'국토지리원 실측 표고 · 지도 기반 외곽 · 수면과 재질은 근사':'국토지리원 실측 표고 · 랜드마크 제원 참고 · 외관 일부 근사')
+  span:v.id==='tateyama'?1.25:v.id==='porttower'?.34:1.38,
+  target:v.id==='porttower'?[0,64,0]:undefined,kind:'coast',asset:'assets/coast/'+v.id+'.glb',
+  caption:(v.id==='porttower'?'운영사 반사유리 모듈 1,375×875mm · 각 유리 배치는 근사':v.heightM===null?'국토지리원 실측 표고 · 지도 기반 외곽 · 수면과 재질은 근사':'국토지리원 실측 표고 · 랜드마크 제원 참고 · 외관 일부 근사')
  })),
 ];
 function dispose(group:Object3D){
  const mats=new Set<Material>(),tex=new Set<Texture>();
  group.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of [o.material].flat())mats.add(m);}});
- for(const m of mats){for(const v of Object.values(m))if(v instanceof Texture)tex.add(v);m.dispose();}
+ for(const m of mats){for(const v of Object.values(m))if(v instanceof Texture&&!isPortEnvironment(v))tex.add(v);m.dispose();}
  for(const t of tex)t.dispose();
 }
 function makeCutout(bounds:Box3, inset:number):Plane[]{
@@ -61,6 +63,7 @@ function extent(place:DetailPlace,group:Group):Box3{
   const terrain=findMeasuredTerrain(group);
   if(!terrain)throw new Error('Missing measured coastline');
   if(place.id==='byobugaura')repairStrataNormals(terrain);
+  if(place.id==='porttower')attachPortGlazing(group);
  }
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
  if(place.kind==='city'){
