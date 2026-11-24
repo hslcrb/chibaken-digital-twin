@@ -1,5 +1,5 @@
 """Clip inferred facade strips to surveyed LoD2 triangles, never to a new proxy box."""
-NORMALS={'southwest':(-.7706,-.6373),'southeast':(.6373,-.7706)}
+NORMALS={'southwest':(-.7706,-.6373),'southeast':(.6373,-.7706),'northeast':(.7706,.6373)}
 
 
 def selected_side(normal):
@@ -7,6 +7,23 @@ def selected_side(normal):
         return None
     return next((side for side,(x,y) in NORMALS.items()
                  if x*normal[0]+y*normal[1]>.997),None)
+
+
+def northeast_glass(plane_distance):
+    """A-19 north-east high wing: 9 ribbon rows with 3 deeper bays per row.
+
+    Reprojected visual proportions in metres, not installed glazing dimensions.
+    The negative plane distance denotes the CityGML high wing, not its setbacks.
+    """
+    if abs(plane_distance + 382.65) > .16:
+        return
+    for level in range(9):
+        # A-19 uses 4,100 mm intervals above 3FL; offset tracks the LoD2 base.
+        z = 14.45 + level * 4.10
+        yield (384.90, 480.35, z + 2.70, z + 3.66)
+        for lo,hi in ((384.9,396.30),(425.60,432.90),(465.10,480.35)):
+            yield (lo, hi, z + 1.12, z + 2.70)
+
 
 
 def clip_to_triangle(triangle: list, bounds: tuple):

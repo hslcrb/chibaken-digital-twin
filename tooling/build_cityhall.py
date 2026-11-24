@@ -1,4 +1,4 @@
-"""Enrich the two photographed sides of the existing Chiba CityGML Blender scene."""
+"""Enrich the surveyed sides and the design-derived northeast high wing of the existing Chiba CityGML Blender scene."""
 import math, sys
 from collections import defaultdict
 from pathlib import Path
@@ -7,7 +7,7 @@ from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tooling'))
-from cityhall_facade import clip_to_triangle, selected_side
+from cityhall_facade import clip_to_triangle, selected_side, northeast_glass
 
 scene=bpy.context.scene
 wall=bpy.data.objects['PLATEAU_LoD2_wall']
@@ -58,6 +58,13 @@ for idx in chain:
         faces.append(front)
         if thickness:
             for a,b in zip(front,front[1:]+front[:1]):faces.append((b,a,a+count,b+count))
+    if side=='northeast':
+        for left,right,bottom,top in northeast_glass(n_dist):
+            patch('Glass',(left,right,bottom,top),.076)
+            for column in range(math.floor(left/1.8)+1,math.ceil(right/1.8)):
+                x=column*1.8
+                patch('Dark mullion',(x-.021,x+.021,bottom,top),.105)
+        continue
     for flevel in range(12):
         # Floor rhythm inferred from photo and gross geometry, not a shop drawing.
         height=3.06+flevel*(4.36 if low_wing else 4.18)
@@ -88,10 +95,15 @@ for (side,role),(verts,faces) in parts.items():
         node=m.node_tree.nodes.get('Principled BSDF')
         for key,value in [('Base Color',(*color,1)),('Roughness',rough),('Metallic',metal)]:node.inputs[key].default_value=value
     mesh.materials.append(m)
-    ob['photo_inferred']=True;ob['base_source']='Chiba City PLATEAU CityGML 2024';ob['verified_sides']='southwest, southeast; image appearance, not exact glass schedule'
+    ob['photo_inferred']=side!='northeast'
+    ob['base_source']='Chiba City PLATEAU CityGML 2024'
+    if side=='northeast':
+        ob['design_document']='Chiba City, 2018 basic design sheet A-19; proposal, not an as-built glazing schedule'
+    else:
+        ob['verified_sides']='southwest, southeast; image appearance, not exact glass schedule'
     ob['source_wall_faces']=source_walls[side]
     print('CITYHALL',side,role,len(verts),len(faces),source_walls[side])
-scene['cityhall facade references']='2023 Chiba Dayori, 2024 Chiba municipal slide, TOTO built-case; not as-built shop drawings'
+scene['cityhall facade references']='2023 Chiba Dayori, 2024 municipal slide, TOTO built-case; northeast high wing: 2018 sheet A-19, not as built'
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'blender/city/chiba-centre.blend'),compress=True)
 bpy.ops.object.select_all(action='DESELECT')
@@ -100,10 +112,11 @@ out=ROOT/'.source-cache';out.mkdir(exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=str(out/'chiba-cityhall-raw.glb'),export_format='GLB',use_selection=True,export_extras=True)
 scene.render.resolution_x=1000;scene.render.resolution_y=690;scene.eevee.taa_render_samples=14
 camera=scene.camera;camera.data.ortho_scale=202
-for tag,point in [('southwest',(-205,-810,105)),('southeast',(206,-798,97))]:
+for tag,point in [('southwest',(-205,-810,105)),('southeast',(206,-798,97)),('northeast',(230,-420,105))]:
     camera.location=point
     camera.rotation_euler=(Vector((-4,-591,25))-camera.location).to_track_quat('-Z','Y').to_euler()
-    for variant in (('before','after') if tag=='southwest' else ('after',)):
-        collection.hide_render=variant=='before'
+    for variant in (('before','after') if tag in ('southwest','northeast') else ('after',)):
+        for obj in collection.objects:
+            obj.hide_render=variant=='before' and (tag=='southwest' or 'northeast' in obj.name)
         scene.render.filepath=str(ROOT/'docs/renders'/f'cityhall-{tag}-{variant}.jpg')
         bpy.ops.render.render(write_still=True)
