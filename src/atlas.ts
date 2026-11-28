@@ -1,4 +1,4 @@
-import { AmbientLight, Box3, Color, DirectionalLight, Group, Mesh, MeshStandardMaterial, OrthographicCamera,
+import { AmbientLight, Box3, Color, DirectionalLight, Group, InstancedMesh, Mesh, MeshStandardMaterial, OrthographicCamera,
   Ray, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -99,7 +99,7 @@ export async function mountAtlas(ui: AtlasUI) {
       const root=atlasDetails.solidGroup;
       if(root!==detailRoot){
         detailRoot=root;
-        detailGrid=root?collidableTriangles(root,mesh=>isDetailSolid(mesh.name),.045):undefined;
+        detailGrid=root?collidableTriangles(root,mesh=>!(mesh instanceof InstancedMesh)&&isDetailSolid(mesh.name),.045):undefined;
       }
       return detailGrid?[regionalGrid,detailGrid]:[regionalGrid];
     }
@@ -171,7 +171,7 @@ export async function mountAtlas(ui: AtlasUI) {
       controls.target.set(x+dx*sx,targetY+dy*sy,z+dz*sz);
       camera.position.copy(controls.target).add(cityHallFocus==='city-hall-northeast'
         ?new Vector3(2.65,.95,-1.95)
-        :new Vector3(-1.65,place.kind==='coast'?1.85:1.12,2.65));
+        :new Vector3(-1.65,place.kind==='coast'?1.85:1.12,place.kind==='campus'?-2.65:2.65));
       const width=camera.right-camera.left,height=camera.top-camera.bottom;
       camera.zoom=Math.max(DETAIL_ZOOM,Math.min(width,height)/(cityHallFocus?.23:place.span));
       camera.updateProjectionMatrix();void atlasDetails.set(place,retry);controls.update();placeFlight();updateDetail();
@@ -239,7 +239,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const flyButton=document.querySelector<HTMLButtonElement>('#fly-camera')!;
     const flyHint=document.querySelector<HTMLElement>('#flight-hint')!;
     flight=freeCamera({canvas,viewport:ui.view,panel:document.querySelector<HTMLElement>('#flight-controls')!,
-      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:atlasDetails.active?.kind==='landmark'?.008:.75});
+      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:atlasDetails.active?.kind==='landmark'?.008:atlasDetails.active?.kind==='campus'?.018:.75});
     flight.camera.aspect=camera.right/camera.top;flight.camera.updateProjectionMatrix();
     function surfaceHeight(current:Vector3){
       const ray=new Ray(new Vector3(current.x,Math.max(current.y+.2,.7),current.z),new Vector3(0,-1,0));

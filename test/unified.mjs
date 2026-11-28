@@ -191,3 +191,44 @@ test('Sakura windmill resolves only nearby and retains its official model scale 
  const base=JSON.parse(atlas.subarray(20,20+atlas.readUInt32LE(12)).toString());
  assert.ok(!base.nodes.some(n=>n.name.startsWith('Liefde_')));
 });
+
+test('Funabashi retains its measured terrain and distinct exterior footprints with real GPU instances',async()=>{
+ const asset=readFileSync(new URL('../public/assets/campus/funabashi-campus.glb',import.meta.url));
+ const source=JSON.parse(readFileSync(new URL('../blender/campus/funabashi-campus.json',import.meta.url),'utf8'));
+ assert.deepEqual(source.reference,[140.05912,35.71895]);
+ assert.equal(legacyView('/','?view=funabashi-campus'),'funabashi-campus');
+ assert.equal(source.dem.length,105);
+ assert.ok(source.dem.every(r=>r.length===105&&r.every(Number.isFinite)));
+ assert.deepEqual(source.buildings.map(b=>b.id),['middle-high','primary']);
+ const terrain=source.dem.flat();
+ assert.equal(Math.min(...terrain),20.65);
+ assert.equal(Math.max(...terrain),31.43);
+ for(const building of source.buildings){
+  const twiceArea=ring=>ring.reduce((s,a,i)=>s+a[0]*ring[(i+1)%ring.length][1]-a[1]*ring[(i+1)%ring.length][0],0);
+  const expected=(Math.abs(twiceArea(building.rings[0]))-building.rings.slice(1).reduce((s,r)=>s+Math.abs(twiceArea(r)),0))/2;
+  const roof=building.roofTriangles.reduce((s,r)=>s+Math.abs(twiceArea(r))/2,0);
+  assert.ok(Math.abs(expected-roof)<.02,'closed roof covers traced footprint only');
+  assert.ok(Math.abs(expected-building.areaM2)<1);
+ }
+ assert.equal(asset.readUInt32LE(8),asset.length);
+ assert.ok(asset.length<820_000);
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {Box3}=await import('three');
+ const f=asset.buffer.slice(asset.byteOffset,asset.byteOffset+asset.length);
+ const {scene,parser}=await new GLTFLoader().parseAsync(f,'');
+ assert.ok(parser.json.extensionsUsed.includes('EXT_mesh_gpu_instancing'));
+ const ground=scene.children.find(o=>o.userData.dem_points===11025);
+ assert.ok(ground?.isMesh&&ground.userData.spacing_m===5);
+ assert.equal(ground.geometry.attributes.position.count,11025);
+ assert.deepEqual(scene.children.map(o=>o.userData.school_id).filter(Boolean),['middle-high','primary']);
+ const inst=[];
+ scene.traverse(o=>{if(o.isInstancedMesh)inst.push(o);});
+ assert.equal(inst.length,6);
+ assert.ok(inst.every(o=>o.count>1));
+ const batches=parser.json.nodes.filter(n=>n.extensions?.EXT_mesh_gpu_instancing).map(n=>n.extensions.EXT_mesh_gpu_instancing);
+ assert.equal(batches.length,2);
+ assert.equal(batches.reduce((sum,n)=>sum+parser.json.accessors[n.attributes.TRANSLATION].count,0),534);
+ const bounds=new Box3().setFromObject(scene);
+ assert.equal(bounds.max.x-bounds.min.x,520);
+ assert.ok(bounds.max.y>35&&bounds.max.y<44);
+});

@@ -1,5 +1,5 @@
-import {Box3, Mesh, Plane, Texture, Vector3} from 'three';
-import type {Group,Material,Object3D,Scene} from 'three';
+import {Box3, InstancedMesh, Mesh, Plane, Texture, Vector3} from 'three';
+import type {BufferGeometry,Group,Material,Object3D,Scene} from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import sites from '../tooling/coast_sites.json';
@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'; localR?:number;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'campus'; localR?:number;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -27,6 +27,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'sakura-liefde',name:'사쿠라 후루사토 광장 · 리프데',longitude:140.201669,latitude:35.741339,radius:.15,span:.067,
   asset:'assets/sakura/liefde.glb',kind:'landmark',target:[0,12,0],
   caption:'사쿠라시 제원: 본체 15.6m · 날개 지름 27.5m. 공개 사진 기반 외관 연구이며 세부 치수와 방향은 근사.'},
+ {id:'funabashi-campus',name:'후나바시 · 치바니혼대학제일 학교 외관',longitude:140.05912,latitude:35.71895,radius:.28,span:.26,
+  asset:'assets/campus/funabashi-campus.glb',kind:'campus',target:[0,27,0],
+  caption:'국토지리원 표고·건물 윤곽을 가공한 외관 연구. 초등학교와 중·고교 동을 구분했으며 층고·창호는 근사.'},
  ...sites.map((v):DetailPlace=>({...v,radius:.96,
   span:v.id==='tateyama'?1.25:v.id==='porttower'?.34:1.38,
   target:v.id==='porttower'?[0,64,0]:undefined,kind:'coast',asset:'assets/coast/'+v.id+'.glb',
@@ -34,8 +37,15 @@ export const detailPlaces:readonly DetailPlace[]=[
  })),
 ];
 function dispose(group:Object3D){
- const mats=new Set<Material>(),tex=new Set<Texture>();
- group.traverse(o=>{if(o instanceof Mesh){o.geometry.dispose();for(const m of [o.material].flat())mats.add(m);}});
+ const mats=new Set<Material>(),tex=new Set<Texture>(),geometries=new Set<BufferGeometry>();
+ group.traverse(o=>{
+  if(o instanceof InstancedMesh)o.dispose();
+  if(o instanceof Mesh){
+   geometries.add(o.geometry);
+   for(const m of [o.material].flat())mats.add(m);
+  }
+ });
+ for(const geometry of geometries)geometry.dispose();
  for(const m of mats){for(const v of Object.values(m))if(v instanceof Texture&&!isPortEnvironment(v))tex.add(v);m.dispose();}
  for(const t of tex)t.dispose();
 }
@@ -69,6 +79,11 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
   if(place.id==='porttower')attachPortGlazing(group);
  }
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
+ if(place.kind==='campus'){
+  const hasGround=group.children.some(o=>o instanceof Mesh&&Number(o.userData.dem_points)>10_000);
+  const buildings=new Set(group.children.map(o=>o.userData.school_id));
+  if(!hasGround||!buildings.has('primary')||!buildings.has('middle-high'))throw new Error('Incomplete Funabashi exterior GLB');
+ }
  if(place.kind==='city'){
   if(!group.children.some(o=>o.name.startsWith('PLATEAU_LoD2')))throw new Error('Missing CityGML LoD2');
   // The regional Tokyo Bay surface stays continuous beyond the CityGML area.
@@ -136,7 +151,7 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:0;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='campus'?.07:0;
    const patch=inset?featherGround(group,bounds,inset):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
