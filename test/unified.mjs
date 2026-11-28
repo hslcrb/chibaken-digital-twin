@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { atlasPosition, localScales, nearDetail, legacyView, DETAIL_ZOOM, closeGroundY } from '../src/unified-geometry.ts';
+import { atlasPosition, localScales, nearDetail, legacyView, osmMunicipalViews, osmCityId, DETAIL_ZOOM, closeGroundY } from '../src/unified-geometry.ts';
 
 test('real east/north coordinates map onto the atlas and metres stay 1:1 vertically', () => {
  assert.deepEqual(atlasPosition(140.3,35.5),[0,0]);
@@ -440,4 +440,24 @@ test('Yachiyo and Narita routes are opt-in alongside the original Sakura scenes'
  const places=[{id:'narita-osm-city',longitude:at[0],latitude:at[1],radius:14,explicit:true,minZoom:6}];
  assert.equal(nearDetail(places,x,z,8),undefined);
  assert.equal(nearDetail(places,x,z,8,'narita-osm-city')?.id,'narita-osm-city');
+});
+
+test('spatial registry, URLs, ODbL links and Blender origins agree for all five cities',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ const html=read('index.html').toString();
+ assert.equal(osmMunicipalViews.length,5);
+ assert.equal(osmMunicipalViews.reduce((n,p)=>n+p.count,0),48919);
+ for(const p of osmMunicipalViews){
+  const view=osmCityId(p.slug), at=atlasPosition(p.longitude,p.latitude);
+  assert.equal(legacyView('/','?view='+view),view);
+  assert.ok(html.includes('data-atlas-place="'+view+'"'));
+  assert.ok(html.includes('./data/osm/'+p.slug+'-city.geojson.gz'));
+  const d=JSON.parse(gunzipSync(read('blender/osm/'+p.slug+'-city.json.gz')));
+  assert.deepEqual(d.center,[p.longitude,p.latitude]);
+  assert.equal(d.half*2/1000,p.span);
+  assert.equal(d.buildings.length,p.count);
+  assert.equal(nearDetail([{...p,id:view,explicit:true}],...at,p.minZoom),undefined);
+  assert.equal(nearDetail([{...p,id:view,explicit:true}],...at,p.minZoom,view)?.id,view);
+ }
 });
