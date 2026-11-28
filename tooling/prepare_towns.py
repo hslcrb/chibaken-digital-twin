@@ -34,12 +34,12 @@ def lonlat(x,y,z):
     n=2**z
     return (360*x/n-180),atan(sinh(pi*(1-2*y/n)))*180/pi
 
-def make(town,dest,cache):
+def make(town,dest,cache,*,half=HALF,step=STEP):
     lon0,lat0,label,site=TOWNS[town]
     kx=R*pi/180*cos(radians(lat0));ky=R*pi/180
     def local(lon,lat):return ((lon-lon0)*kx,(lat-lat0)*ky)
     def geo(e,n):return lon0+e/kx,lat0+n/ky
-    clip=box(-HALF,-HALF,HALF,HALF)
+    clip=box(-half,-half,half,half)
     layers=['experimental_bvmap','dem5a_png','dem_png']
     sources={}
     def fetch(layer,z,x,y):
@@ -59,7 +59,7 @@ def make(town,dest,cache):
         data=path.read_bytes();return (url,sha256(data).hexdigest(),data)
     requested=[]
     for layer,z in zip(layers,[16,15,14],strict=True):
-        xl,ys=web(*geo(-HALF,-HALF),z);xr,yn=web(*geo(HALF,HALF),z)
+        xl,ys=web(*geo(-half,-half),z);xr,yn=web(*geo(half,half),z)
         for x in range(floor(xl),floor(xr)+1):
             for y in range(floor(yn),floor(ys)+1):requested.append((layer,z,x,y))
     def optional(key):
@@ -117,10 +117,10 @@ def make(town,dest,cache):
             if h==0x800000:continue
             return (h-0x1000000 if h>0x800000 else h)/100
         raise ValueError(f'Unmeasured inland surface {town}: {e}, {n}')
-    cells=[[value(e,n) for e in range(-HALF,HALF+1,STEP)] for n in range(-HALF,HALF+1,STEP)]
+    cells=[[value(e,n) for e in range(-half,half+1,step)] for n in range(-half,half+1,step)]
     buildings=tile_polygons(polygons['building'],12)
     if len(buildings)<120:raise ValueError(f'Insufficient mapped buildings in {town}')
-    doc={'id':town,'name':label,'reference':[lon0,lat0],'halfM':HALF,'stepM':STEP,
+    doc={'id':town,'name':label,'reference':[lon0,lat0],'halfM':half,'stepM':step,
          'source':{'authority':site,'map':'https://maps.gsi.go.jp/development/vt.html',
                    'elevation':'https://maps.gsi.go.jp/development/demtile.html','tiles':sources},
          'buildings':buildings,'roads':roads,'water':tile_polygons(polygons['waterarea'],20),'dem':cells}
