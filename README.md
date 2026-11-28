@@ -61,3 +61,5 @@ python -m unittest discover -s test
 [인자이·요쓰카이도 숲과 Blender 렌더](docs/OSM-ADJACENT-FORESTS.ko.md)도 정리했습니다.
 
 [사쿠라 야토미 골짜기](docs/SAKURA-YATOMI-RELIEF.ko.md)는 10m 표본으로 별도 열 수 있습니다.
+
+[야치요 신카와 강변 단구](docs/YACHIYO-SHINKAWA-RELIEF.ko.md)의 10m 표고·도로·하천 상세 모델도 준비했습니다.
