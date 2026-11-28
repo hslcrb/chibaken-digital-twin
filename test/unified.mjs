@@ -279,3 +279,22 @@ test('the Sakura castle present-day view retains measured earthworks and verifie
  assert.ok(isDetailSolid('GSI_castle_ground'));
  assert.ok(!isDetailSolid('Ubagai_surface_water'));
 });
+
+test('the Sakura Samurai street registers three distinct mapped public exteriors and shared hedgerows', async()=>{
+ assert.equal(legacyView('/','?view=sakura-samurai-street'),'sakura-samurai-street');
+ const d=JSON.parse(readFileSync(new URL('../blender/sakura/samurai-street.json',import.meta.url),'utf8'));
+ assert.equal(d.dem.length*d.dem[0].length,4761);
+ assert.deepEqual(d.houses.map(h=>h.id),['Takei','Tajima','Kawahara']);
+ assert.ok(d.houses.every(h=>h.areaM2>100 && h.ring.length>6));
+ assert.ok(d.houses[0].centroid[0]<d.houses[1].centroid[0]&&d.houses[1].centroid[0]<d.houses[2].centroid[0]);
+ assert.ok(d.roads.length>20&&d.hedges.length>50);
+ const b=readFileSync(new URL('../public/assets/sakura/samurai-street.glb',import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'glTF');assert.ok(b.length<2_500_000);
+ const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+ assert.ok(g.extensionsUsed.includes('EXT_mesh_gpu_instancing'));
+ for(const name of ['GSI_samurai_ground','Takei_hip_roof','Tajima_thatch','Kawahara_thatch','Street_earthen_banks'])
+  assert.ok(g.nodes.some(n=>n.name===name&&'mesh' in n),name);
+ assert.equal(g.nodes.filter(n=>n.extensions?.EXT_mesh_gpu_instancing).length,2);
+ const {isDetailSolid}=await import('../src/camera-collision.ts');
+ assert.ok(isDetailSolid('GSI_samurai_ground')&&isDetailSolid('Takei_masonry_plinth'));
+});
