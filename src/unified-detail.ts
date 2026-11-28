@@ -4,7 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import sites from '../tooling/coast_sites.json';
 import {findMeasuredTerrain,repairStrataNormals} from './coast-geometry';
-import {atlasPosition,localScales} from './unified-geometry';
+import {atlasPosition,localScales,osmCityId,osmMunicipalViews} from './unified-geometry';
 import type {PatchFeather} from './unified-geometry';
 import {groundTransition} from './ground-transition';
 import {attachPortGlazing,isPortEnvironment} from './port-glazing';
@@ -25,15 +25,11 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'otaki-town',name:'오타키마치 · 大多喜町',longitude:140.24555556,latitude:35.285,radius:1.22,span:1.48,
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
- {id:'sakura-osm-city',name:'사쿠라시 전역 · OSM 건물',longitude:140.21378,latitude:35.69542,radius:10.5,span:16.8,
-  explicit:true,minZoom:7,asset:'assets/osm/sakura-city.glb',kind:'osm',target:[0,22,0],
-  caption:'© OpenStreetMap contributors (ODbL) · 사쿠라시 경계 안 스냅샷의 건물 7,004개 · 개별 높이·배치 상세는 도심 장면 참조'},
- {id:'yachiyo-osm-city',name:'야치요시 전역 · OSM 건물',longitude:140.1074031,latitude:35.7382071125,radius:7.5,span:10.92,
-  explicit:true,minZoom:10,asset:'assets/osm/yachiyo-city.glb',kind:'osm',target:[0,22,0],
-  caption:'© OpenStreetMap contributors (ODbL) · 야치요시 스냅샷 건물 15,449개 · 높이와 지붕은 근사'},
- {id:'narita-osm-city',name:'나리타시 전역 · OSM 건물',longitude:140.3608497925,latitude:35.8128186395,radius:14,span:20.72,
-  explicit:true,minZoom:6,asset:'assets/osm/narita-city.glb',kind:'osm',target:[0,26,0],
-  caption:'© OpenStreetMap contributors (ODbL) · 나리타시 스냅샷 건물 19,148개 · 지도에 기록된 외곽과 근사 높이'},
+ ...osmMunicipalViews.map(({slug,label,longitude,latitude,radius,span,minZoom,height,count}):DetailPlace=>({
+  id:osmCityId(slug),name:label+' 전역 · OSM 건물',longitude,latitude,radius,span,minZoom,
+  explicit:true,asset:'assets/osm/'+slug+'-city.glb',kind:'osm',target:[0,height,0],
+  caption:'© OpenStreetMap contributors (ODbL) · '+label+' 스냅샷 건물 '+count.toLocaleString('ko-KR')+'개 · 높이와 지붕은 근사',
+ })),
  {id:'sakura-osm-center',name:'사쿠라시 · 도심 OSM 건물',longitude:140.2249,latitude:35.7235,radius:.43,span:.68,
   explicit:true,asset:'assets/osm/sakura-center.glb',kind:'osm',target:[0,25,0],
   caption:'© OpenStreetMap contributors (ODbL) · 도심 표본의 지도 건물 윤곽과 GSI 표고 · 미기록 높이와 지붕은 근사'},

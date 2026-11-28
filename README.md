@@ -55,3 +55,5 @@ python -m unittest discover -s test
 [야치요시·나리타시 OSM 전역과 Blender 렌더](docs/CHIBA-OSM-MUNICIPALITIES.ko.md)도 선택해 볼 수 있습니다.
 
 [사쿠라 숲](docs/OSM-SAKURA-FOREST.ko.md)과 [야치요·나리타 숲](docs/OSM-MUNICIPAL-FORESTS.ko.md)의 OSM 출처, Blender 원본과 렌더를 확인할 수 있습니다.
+
+[인자이·요쓰카이도 전역 OSM 건물과 Blender](docs/OSM-ADJACENT-CITIES.ko.md)도 지도에서 볼 수 있습니다.
