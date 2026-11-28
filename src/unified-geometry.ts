@@ -38,7 +38,7 @@ export const osmMunicipalViews = [
 ] as const;
 export const osmCityId = (slug:string)=>slug+'-osm-city';
 const coastIds=new Set(['inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama']);
-const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','sakura-furusato-square','sakura-castle-park','sakura-samurai-street','sakura-hotta-residence','sakura-osm-center','sakura-yatomi','funabashi-campus',...osmMunicipalViews.map(o=>osmCityId(o.slug))]);
+const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','sakura-furusato-square','sakura-castle-park','sakura-samurai-street','sakura-hotta-residence','sakura-osm-center','sakura-yatomi','yachiyo-shinkawa','funabashi-campus',...osmMunicipalViews.map(o=>osmCityId(o.slug))]);
 export function legacyView(path:string,query:string):string|undefined {
  const params=new URLSearchParams(query);
  if(path.endsWith('/city.html'))return 'chiba-city';

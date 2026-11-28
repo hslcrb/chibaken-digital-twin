@@ -479,3 +479,19 @@ test('Yatomi uses the audited finer terrain and a small opt-in asset',async()=>{
  scene.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
  assert.equal(tris,83196);
 });
+
+test('Shin-kawa river terrace has opt-in routing and the audited fine terrain',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ assert.equal(legacyView('/','?view=yachiyo-shinkawa'),'yachiyo-shinkawa');
+ const d=JSON.parse(gunzipSync(read('blender/osm/yachiyo-shinkawa.json.gz')));
+ assert.deepEqual(d.center,[140.1128,35.7305]);
+ assert.equal(d.step,10);assert.equal(d.terrain.length**2,25921);assert.equal(d.buildings.length,185);
+ const f=read('public/assets/osm/yachiyo-shinkawa.glb');assert.ok(f.length<1_400_000);
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength),'');
+ assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),185);
+ let tris=0;scene.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
+ assert.equal(tris,85731);
+});

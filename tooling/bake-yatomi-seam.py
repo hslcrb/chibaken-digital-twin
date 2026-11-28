@@ -26,7 +26,7 @@ def bake(detail, audit):
         out = []
         for i, z in enumerate(row):
             distance=edge(i*step-half,j*step-half,half,x_scale)
-            assert not (abs(i*step-half)<=815 and abs(j*step-half)<=815) or distance>=75
+            assert not (abs(i*step-half)<=half-85 and abs(j*step-half)<=half-85) or distance>=75
             mix=smooth((distance-50)/25)
             base=regional[j][i]
             val=round(z if mix==1 else base+(z-base)*mix,6)
