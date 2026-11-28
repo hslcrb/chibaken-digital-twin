@@ -34,7 +34,7 @@ def lonlat(x,y,z):
     n=2**z
     return (360*x/n-180),atan(sinh(pi*(1-2*y/n)))*180/pi
 
-def make(town,dest,cache,*,half=HALF,step=STEP):
+def make(town,dest,cache,*,half=HALF,step=STEP,min_buildings=120):
     lon0,lat0,label,site=TOWNS[town]
     kx=R*pi/180*cos(radians(lat0));ky=R*pi/180
     def local(lon,lat):return ((lon-lon0)*kx,(lat-lat0)*ky)
@@ -119,7 +119,7 @@ def make(town,dest,cache,*,half=HALF,step=STEP):
         raise ValueError(f'Unmeasured inland surface {town}: {e}, {n}')
     cells=[[value(e,n) for e in range(-half,half+1,step)] for n in range(-half,half+1,step)]
     buildings=tile_polygons(polygons['building'],12)
-    if len(buildings)<120:raise ValueError(f'Insufficient mapped buildings in {town}')
+    if len(buildings)<min_buildings:raise ValueError(f'Insufficient mapped buildings in {town}')
     doc={'id':town,'name':label,'reference':[lon0,lat0],'halfM':half,'stepM':step,
          'source':{'authority':site,'map':'https://maps.gsi.go.jp/development/vt.html',
                    'elevation':'https://maps.gsi.go.jp/development/demtile.html','tiles':sources},

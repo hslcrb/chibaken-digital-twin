@@ -28,7 +28,7 @@ export function nearDetail<T extends Place>(places:readonly T[],x:number,z:numbe
  return closest;
 }
 const coastIds=new Set(['inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama']);
-const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','funabashi-campus']);
+const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','sakura-furusato-square','funabashi-campus']);
 export function legacyView(path:string,query:string):string|undefined {
  const params=new URLSearchParams(query);
  if(path.endsWith('/city.html'))return 'chiba-city';
@@ -42,6 +42,7 @@ export function legacyView(path:string,query:string):string|undefined {
 
 export interface PatchFeather {
  lowX:number; lowZ:number; highX:number; highZ:number; round:number; inset:number;
+ dither?:boolean;
 }
 export function patchEdge(x:number,z:number,p:PatchFeather) {
  const dx=Math.abs(x-(p.lowX+p.highX)*.5)-(p.highX-p.lowX)*.5+p.round;

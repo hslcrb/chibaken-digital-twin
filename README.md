@@ -1,4 +1,5 @@
 # chibaken-digital-twin
+- [사쿠라 후루사토 광장: 사란카·수변·풍차, Blender 스틸 2컷](docs/SAKURA-FURUSATO-SQUARE.ko.md)
 - [사쿠라 첫 상세: 후루사토 광장 리프데 풍차](docs/SAKURA-LIEFDE.ko.md)
 - [후나바시 학교 외관: 초등학교·중학교](docs/FUNABASHI-CAMPUS.ko.md)
 치바현 디지털 트윈 千葉県デジタルツイン

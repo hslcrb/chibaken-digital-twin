@@ -232,3 +232,29 @@ test('Funabashi retains its measured terrain and distinct exterior footprints wi
  assert.equal(bounds.max.x-bounds.min.x,520);
  assert.ok(bounds.max.y>35&&bounds.max.y<44);
 });
+
+test('Furusato Square opens as a separate historical mesh scene with real coordinates', async()=>{
+ assert.equal(legacyView('/','?view=sakura-furusato-square'),'sakura-furusato-square');
+ const source=JSON.parse(readFileSync(new URL('../blender/sakura/furusato-square.json',import.meta.url)));
+ assert.deepEqual(source.reference,[140.201669,35.741339]);
+ assert.ok(source.dem.flat().every(Number.isFinite));
+ assert.ok(source.water.length&&source.roads.length&&source.saranka.ring.length===4);
+ const data=readFileSync(new URL('../public/assets/sakura/furusato-square.glb',import.meta.url));
+ assert.ok(data.length<1_600_000);
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {scene}=await new GLTFLoader().parseAsync(data.buffer.slice(data.byteOffset,data.byteOffset+data.length),'');
+ for(const name of ['GSI_square_ground','GSI_Kashimagawa_water','Saranka_timbers','Saranka_gabled_roof','Liefde_masonry'])
+  assert.ok(scene.getObjectByName(name)?.isMesh,name);
+ assert.equal(scene.getObjectByName('GSI_square_ground').geometry.attributes.position.count,source.landSampleIndices.length + source.landEdge.length*3);
+});
+
+test('Sakura shoreline vegetation uses shared instances, and water never blocks the camera',async()=>{
+ const {isDetailSolid}=await import('../src/camera-collision.ts');
+ assert.ok(isDetailSolid('GSI_square_ground'));
+ assert.equal(isDetailSolid('GSI_Kashimagawa_water'),false);
+ const f=readFileSync(new URL('../public/assets/sakura/furusato-square.glb',import.meta.url));
+ const json=JSON.parse(f.subarray(20,20+f.readUInt32LE(12)).toString());
+ const instances=json.nodes.filter(n=>n.extensions?.EXT_mesh_gpu_instancing);
+ assert.equal(instances.length,2);
+ assert.ok(instances.reduce((sum,n)=>sum+json.accessors[n.extensions.EXT_mesh_gpu_instancing.attributes.TRANSLATION].count,0)>=140);
+});
