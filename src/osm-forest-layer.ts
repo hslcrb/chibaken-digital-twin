@@ -23,6 +23,14 @@ export const osmForestAssets: Readonly<Partial<Record<string,ForestAsset>>> = {
     trunks: 'assets/osm/narita-forest.glb', ground: 'assets/osm/narita-forest-ground.glb',
     representativeTrees: 13984, treeBytes: 800_000, groundBytes: 3_300_000,
   },
+  'inzai-osm-city': {
+    trunks: 'assets/osm/inzai-forest.glb', ground: 'assets/osm/inzai-forest-ground.glb',
+    representativeTrees: 6656, treeBytes: 400_000, groundBytes: 1_500_000,
+  },
+  'yotsukaido-osm-city': {
+    trunks: 'assets/osm/yotsukaido-forest.glb', ground: 'assets/osm/yotsukaido-forest-ground.glb',
+    representativeTrees: 2254, treeBytes: 150_000, groundBytes: 400_000,
+  },
 };
 
 export function loadOsmForest(loader:GLTFLoader, base:string, dispose:(group:Group)=>void) {
