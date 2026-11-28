@@ -41,3 +41,7 @@ npm run verify && npm run build
 [Blender 원본](../blender/osm/sakura-center.blend) · [압축 GLB](../public/assets/osm/sakura-center.glb) · [OSM 발자국](../public/data/osm/sakura-center.geojson). 같은 시점의 OSM 원본이 없으면 저장소의 파생 GeoJSON으로 메시를 재현합니다. 다음 범위는 시 경계 기준 추출, 1km 단위 타일 목록, 저메모리 배치 로딩과 기존 수작업 건물 대조입니다.
 
 로컬 Chromium 390px·1280px에서 첫 화면 OSM 요청 0회, 링크로 선택 시 1회, 사쿠라성터로 이동한 뒤 브라우저 뒤로가기로 되돌아올 때 추가 0회를 재현했다. 설치된 기본 Chromium 실행 경로는 바이너리가 없어 동일 검사를 별도 로컬 Chromium으로 다시 실행했다.
+
+### 원격 원본 재검증 · 표본 파일 출처 정정
+
+깨끗한 원격 체크아웃에서 테스트하니 도심 데이터가 배치 처리 중 같은 위치의 간토 추출본으로 바뀌어, Blender 파생 입력에 기록한 API 파일 해시와 달랐다. 두 파일의 130개 ID는 같지만 취득 경로와 해시는 별개다. 원래 Blender에 넣었던 OSM API 파생 데이터만 복원해 SHA-256 일치를 확인했다. Blender 원본, 지면, 삼각형, GLB는 바꾸지 않았다. 이후 도심과 지역에서 받은 원본 파일과 출력 경로를 분리한다.
