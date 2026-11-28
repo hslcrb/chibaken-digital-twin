@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'|'hotta'; localR?:number;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'|'hotta'|'osm'; localR?:number; explicit?:boolean;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -24,6 +24,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'otaki-town',name:'오타키마치 · 大多喜町',longitude:140.24555556,latitude:35.285,radius:1.22,span:1.48,
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
+ {id:'sakura-osm-center',name:'사쿠라시 · 도심 OSM 건물',longitude:140.2249,latitude:35.7235,radius:.43,span:.68,
+  explicit:true,asset:'assets/osm/sakura-center.glb',kind:'osm',target:[0,25,0],
+  caption:'© OpenStreetMap contributors (ODbL) · 도심 표본의 지도 건물 윤곽과 GSI 표고 · 미기록 높이와 지붕은 근사'},
  {id:'sakura-furusato-square',name:'사쿠라시 · 후루사토 광장',longitude:140.201669,latitude:35.741339,radius:.23,span:.205,
   asset:'assets/sakura/furusato-square.glb',kind:'square',target:[41,4,53],
   caption:'2025년 시 자료 기준 재정비 전 외관. 리프데·사란카·수변을 둘러볼 수 있으며 현재 공사·개방 상황을 나타내지 않습니다.'},
@@ -95,6 +98,8 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
   if(place.id==='byobugaura')repairStrataNormals(terrain);
   if(place.id==='porttower')attachPortGlazing(group);
  }
+ if(place.kind==='osm'&&(!group.children.some(o=>o.name.startsWith('GSI_measured_Sakura_OSM_terrain')) ||
+    !group.children.some(o=>Number(o.userData.footprint_count)>5)))throw new Error('Missing OSM Sakura buildings');
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
  if(place.kind==='castle'){
   if(!['GSI_castle_ground','Castle_moat_water','Ubagai_surface_water','Rekihaku_masonry_exterior']
@@ -181,8 +186,8 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
-   const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'||place.kind==='hotta'):undefined;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='osm'?.075:(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
+   const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'||place.kind==='hotta'||place.kind==='osm'):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
     const first=cache.keys().next().value!;

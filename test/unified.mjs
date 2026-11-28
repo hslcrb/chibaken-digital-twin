@@ -314,3 +314,36 @@ test('Hotta estate keeps five named exterior wings, a two-story roof, and an aut
  for(const name of ['GSI_hotta_ground','Hotta_Reception_tiled_roof','Hotta_Study_copper_eaves','Hotta_Living_upper_tiled_roof','Hotta_Entrance_tiled_roof','Hotta_Bath_tiled_roof','Hotta_garden_lantern'])
   assert.ok(g.nodes.some(n=>n.name===name&&'mesh'in n),name);
 });
+
+test('Sakura OSM stays opt-in and does not replace the existing landmark selection',()=>{
+ const [x,z]=atlasPosition(140.2249,35.7235);
+ const entries=[{id:'sakura-osm-center',longitude:140.2249,latitude:35.7235,radius:.43,explicit:true},
+   {id:'sakura-castle-park',longitude:140.2209,latitude:35.7235,radius:.46}];
+ assert.equal(nearDetail(entries,x,z,DETAIL_ZOOM)?.id,'sakura-castle-park');
+ assert.equal(nearDetail(entries,x,z,DETAIL_ZOOM,'sakura-osm-center')?.id,'sakura-osm-center');
+ assert.equal(legacyView('/','?view=sakura-osm-center'),'sakura-osm-center');
+});
+
+test('OSM IDs are represented once across the compressed Blender building chunks',async()=>{
+ const {createHash}=await import('node:crypto');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ const src=read('public/data/osm/sakura-center.geojson');
+ const osm=JSON.parse(src), data=JSON.parse(read('blender/osm/sakura-center.json'));
+ assert.equal(osm.license,'ODbL-1.0');
+ assert.equal(createHash('sha256').update(src).digest('hex'),data.provenance.footprintsSha256);
+ const ids=osm.features.map(x=>x.id);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual(data.buildings.map(x=>x.id),ids);
+ assert.equal(data.terrain.length**2,6241);
+ assert.deepEqual(data.heightCounts,{estimated_default:96,estimated_from_levels:34});
+ const file=read('public/assets/osm/sakura-center.glb');
+ assert.ok(file.length<500_000);
+ const scene=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'')).scene;
+ assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),ids.length);
+ assert.equal(scene.children.find(x=>x.name.startsWith('GSI_measured_Sakura_OSM_terrain')).userData.dem_points,6241);
+ const html=read('index.html').toString();
+ assert.match(html,/© OpenStreetMap contributors/);
+ assert.match(html,/href="\.\/data\/osm\/sakura-center\.geojson"/);
+});

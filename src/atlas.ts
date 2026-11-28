@@ -99,7 +99,7 @@ export async function mountAtlas(ui: AtlasUI) {
       const root=atlasDetails.solidGroup;
       if(root!==detailRoot){
         detailRoot=root;
-        detailGrid=root?collidableTriangles(root,mesh=>!(mesh instanceof InstancedMesh)&&isDetailSolid(mesh.name),.045):undefined;
+        detailGrid=root?collidableTriangles(root,mesh=>!(mesh instanceof InstancedMesh)&&(isDetailSolid(mesh.name)||mesh.parent?.name.startsWith('OSM_mapped_building_chunk_')===true),.045):undefined;
       }
       return detailGrid?[regionalGrid,detailGrid]:[regionalGrid];
     }
@@ -239,7 +239,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const flyButton=document.querySelector<HTMLButtonElement>('#fly-camera')!;
     const flyHint=document.querySelector<HTMLElement>('#flight-hint')!;
     flight=freeCamera({canvas,viewport:ui.view,panel:document.querySelector<HTMLElement>('#flight-controls')!,
-      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:(atlasDetails.active?.kind==='landmark'||atlasDetails.active?.kind==='samurai'||atlasDetails.active?.kind==='hotta')?.008:atlasDetails.active?.kind==='castle'?.025:(atlasDetails.active?.kind==='campus'||atlasDetails.active?.kind==='square')?.018:.75});
+      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:(atlasDetails.active?.kind==='town'||atlasDetails.active?.kind==='osm')?.043:atlasDetails.active?.kind==='coast'?.03:(atlasDetails.active?.kind==='landmark'||atlasDetails.active?.kind==='samurai'||atlasDetails.active?.kind==='hotta')?.008:atlasDetails.active?.kind==='castle'?.025:(atlasDetails.active?.kind==='campus'||atlasDetails.active?.kind==='square')?.018:.75});
     flight.camera.aspect=camera.right/camera.top;flight.camera.updateProjectionMatrix();
     function surfaceHeight(current:Vector3){
       const ray=new Ray(new Vector3(current.x,Math.max(current.y+.2,.7),current.z),new Vector3(0,-1,0));

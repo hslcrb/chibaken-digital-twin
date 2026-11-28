@@ -14,11 +14,12 @@ export function localScales(latitude:number, localR=GEO_R):[number,number,number
 }
 export const closeGroundY=(wideY:number)=>(wideY-.025)/9;
 
-interface Place { id:string; longitude:number; latitude:number; radius:number }
+interface Place { id:string; longitude:number; latitude:number; radius:number; explicit?:boolean }
 export function nearDetail<T extends Place>(places:readonly T[],x:number,z:number,zoom:number,preferred?:string):T|undefined {
  if(zoom<DETAIL_ZOOM)return;
  let closest:T|undefined, closestDistance=Infinity;
  for(const place of places){
+  if(place.explicit && place.id!==preferred)continue;
   const [px,pz]=atlasPosition(place.longitude,place.latitude);
   const distance=Math.hypot(px-x,pz-z);
   if(distance>place.radius)continue;
@@ -28,7 +29,7 @@ export function nearDetail<T extends Place>(places:readonly T[],x:number,z:numbe
  return closest;
 }
 const coastIds=new Set(['inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama']);
-const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','sakura-furusato-square','sakura-castle-park','sakura-samurai-street','sakura-hotta-residence','funabashi-campus']);
+const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde','sakura-furusato-square','sakura-castle-park','sakura-samurai-street','sakura-hotta-residence','sakura-osm-center','funabashi-campus']);
 export function legacyView(path:string,query:string):string|undefined {
  const params=new URLSearchParams(query);
  if(path.endsWith('/city.html'))return 'chiba-city';
