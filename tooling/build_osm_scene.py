@@ -49,7 +49,7 @@ def mesh(name, verts, faces, mats):
     return ob
 
 half, step = d['half'], d['step']
-rows = d['terrain']
+rows = d.get('displayTerrain', d['terrain'])
 count = len(rows)
 dem = partial(triangle_height, rows, half, step)
 
