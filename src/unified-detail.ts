@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'; localR?:number;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'; localR?:number;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -24,6 +24,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'otaki-town',name:'오타키마치 · 大多喜町',longitude:140.24555556,latitude:35.285,radius:1.22,span:1.48,
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
+ {id:'sakura-liefde',name:'사쿠라 후루사토 광장 · 리프데',longitude:140.201669,latitude:35.741339,radius:.15,span:.067,
+  asset:'assets/sakura/liefde.glb',kind:'landmark',target:[0,12,0],
+  caption:'사쿠라시 제원: 본체 15.6m · 날개 지름 27.5m. 공개 사진 기반 외관 연구이며 세부 치수와 방향은 근사.'},
  ...sites.map((v):DetailPlace=>({...v,radius:.96,
   span:v.id==='tateyama'?1.25:v.id==='porttower'?.34:1.38,
   target:v.id==='porttower'?[0,64,0]:undefined,kind:'coast',asset:'assets/coast/'+v.id+'.glb',
@@ -58,7 +61,7 @@ function featherGround(group:Group,bounds:Box3,inset:number):PatchFeather|undefi
  for(const mat of [terrain.material].flat())groundTransition(mat,'detail',patch);
  return patch;
 }
-function extent(place:DetailPlace,group:Group):Box3{
+function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>number):Box3{
  if(place.kind==='coast'){
   const terrain=findMeasuredTerrain(group);
   if(!terrain)throw new Error('Missing measured coastline');
@@ -74,13 +77,16 @@ function extent(place:DetailPlace,group:Group):Box3{
  }
  const [x,z]=atlasPosition(place.longitude,place.latitude);
  group.scale.set(...localScales(place.latitude,place.localR));
- group.position.set(x,0,z);
+ const ground=place.kind==='landmark'?landmarkBase(x,z):0;
+ if(!Number.isFinite(ground))throw new Error('Missing landmark ground elevation');
+ if(place.kind==='landmark'&&!group.children.some(o=>o instanceof Mesh&&o.name==='Liefde_masonry'))throw new Error('Missing landmark geometry');
+ group.position.set(x,ground,z);
  group.updateMatrixWorld(true);
  const bounds=new Box3().setFromObject(group);
  if(bounds.isEmpty() || bounds.max.x-bounds.min.x>12 || bounds.max.z-bounds.min.z>12)throw new Error('Detail outside regional bounds');
  return bounds;
 }
-export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string,patch?:PatchFeather)=>void}){
+export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;base:string;landmarkBase:(x:number,z:number)=>number;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string,patch?:PatchFeather)=>void}){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
  let desired:DetailPlace|undefined, active:DetailPlace|undefined, request:AbortController|undefined;
  const cache=new Map<string,{group:Group; planes:Plane[]|null;patch?:PatchFeather}>();
@@ -129,10 +135,10 @@ export function initAtlasDetails({scene,base,changed}:{scene:Scene;base:string;c
    if(request!==current)return;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
-   const bounds=extent(place,group);
+   const bounds=extent(place,group,landmarkBase);
    const inset=place.kind==='city'?.46:place.kind==='town'?.19:0;
    const patch=inset?featherGround(group,bounds,inset):undefined;
-   cache.set(place.id,{group,patch,planes:patch?null:makeCutout(bounds,inset)});scene.add(group);
+   cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
     const first=cache.keys().next().value!;
     const old=cache.get(first)!;old.group.removeFromParent();dispose(old.group);cache.delete(first);

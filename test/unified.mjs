@@ -164,3 +164,30 @@ test('overview depth keeps a low orbit from horizontally cutting the atlas witho
   assert.ok(Math.abs(clipped.y-before[i].y)<1e-12);
  }
 });
+
+test('Sakura windmill resolves only nearby and retains its official model scale in the GLB', async()=>{
+ const name='sakura-liefde', lon=140.201669, lat=35.741339;
+ const [x,z]=atlasPosition(lon,lat);
+ const place={id:name,longitude:lon,latitude:lat,radius:.15};
+ assert.equal(nearDetail([place],x,z,DETAIL_ZOOM-1),undefined);
+ assert.equal(nearDetail([place],x,z+.3,DETAIL_ZOOM),undefined);
+ assert.equal(nearDetail([place],x,z,DETAIL_ZOOM),place);
+ assert.equal(legacyView('/','?view=sakura-liefde'),name);
+ const {Box3}=await import('three');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const f=readFileSync(new URL('../public/assets/sakura/liefde.glb',import.meta.url));
+ assert.ok(f.length<600_000);
+ assert.equal(f.readUInt32LE(8),f.length);
+ const {scene}=await new GLTFLoader().parseAsync(f.buffer.slice(f.byteOffset,f.byteOffset+f.length),'');
+ assert.equal(scene.children.length,12);
+ assert.ok(scene.children.every(o=>o.isMesh&&o.userData.rotor_diameter_m===27.5&&o.userData.body_height_m===15.6));
+ const thatch=scene.getObjectByName('Liefde_thatch'), masonry=scene.getObjectByName('Liefde_masonry');
+ assert.ok(Math.abs(new Box3().setFromObject(thatch).max.y-15.6)<.001);
+ assert.equal(isNaN(new Box3().setFromObject(masonry).min.y),false);
+ const model=new Box3().setFromObject(scene);
+ assert.ok(model.max.x-model.min.x>26.8&&model.max.x-model.min.x<27.6);
+ assert.ok(model.min.y>=0&&model.max.y>27.8&&model.max.y<28.2);
+ const atlas=readFileSync(new URL('../public/assets/chiba-prefecture.glb',import.meta.url));
+ const base=JSON.parse(atlas.subarray(20,20+atlas.readUInt32LE(12)).toString());
+ assert.ok(!base.nodes.some(n=>n.name.startsWith('Liefde_')));
+});
