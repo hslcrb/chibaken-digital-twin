@@ -427,3 +427,17 @@ test('Yachiyo and Narita preserve full building counts, GLB geometry',async()=>{
   assert.equal(tris,triangles);assert.equal(degenerate,0);
  }
 });
+
+test('Yachiyo and Narita routes are opt-in alongside the original Sakura scenes',()=>{
+ for(const id of ['sakura-osm-city','yachiyo-osm-city','narita-osm-city'])
+   assert.equal(legacyView('/', '?view='+id),id);
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ for(const city of ['yachiyo','narita']){
+   assert.ok(html.includes('data-atlas-place="'+city+'-osm-city"'));
+   assert.ok(html.includes('./data/osm/'+city+'-city.geojson.gz'));
+ }
+ const at=[140.3608497925,35.8128186395], [x,z]=atlasPosition(...at);
+ const places=[{id:'narita-osm-city',longitude:at[0],latitude:at[1],radius:14,explicit:true,minZoom:6}];
+ assert.equal(nearDetail(places,x,z,8),undefined);
+ assert.equal(nearDetail(places,x,z,8,'narita-osm-city')?.id,'narita-osm-city');
+});
