@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'|'hotta'|'osm'; localR?:number; explicit?:boolean;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'|'hotta'|'osm'; localR?:number; explicit?:boolean; minZoom?:number;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -24,6 +24,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'otaki-town',name:'오타키마치 · 大多喜町',longitude:140.24555556,latitude:35.285,radius:1.22,span:1.48,
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
+ {id:'sakura-osm-city',name:'사쿠라시 전역 · OSM 건물',longitude:140.21378,latitude:35.69542,radius:10.5,span:16.8,
+  explicit:true,minZoom:7,asset:'assets/osm/sakura-city.glb',kind:'osm',target:[0,22,0],
+  caption:'© OpenStreetMap contributors (ODbL) · 사쿠라시 경계 안 스냅샷의 건물 7,004개 · 개별 높이·배치 상세는 도심 장면 참조'},
  {id:'sakura-osm-center',name:'사쿠라시 · 도심 OSM 건물',longitude:140.2249,latitude:35.7235,radius:.43,span:.68,
   explicit:true,asset:'assets/osm/sakura-center.glb',kind:'osm',target:[0,25,0],
   caption:'© OpenStreetMap contributors (ODbL) · 도심 표본의 지도 건물 윤곽과 GSI 표고 · 미기록 높이와 지붕은 근사'},
@@ -76,7 +79,8 @@ function makeCutout(bounds:Box3, inset:number):Plane[]{
 // survey resolution rather than a rectangular void. Fade only land here; buildings
 // and mapped waterways are kept opaque. Coast layers still use exact patch limits.
 function featherGround(group:Group,bounds:Box3,inset:number,dither:boolean):PatchFeather|undefined{
- const terrain=group.children.find(o=>o instanceof Mesh && /^GSI[ _]/.test(o.name));
+ const terrainRoot=group.children.find(o=>/^GSI[ _]/.test(o.name));
+ const terrain=terrainRoot?.getObjectByProperty('isMesh',true);
  if(!(terrain instanceof Mesh))return;
  // Use only land bounds. Buildings or waterways can protrude beyond a local survey.
  const water=dither?group.getObjectByName('GSI_Kashimagawa_water'):undefined;
@@ -133,7 +137,8 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
  group.position.set(x,ground,z);
  group.updateMatrixWorld(true);
  const bounds=new Box3().setFromObject(group);
- if(bounds.isEmpty() || bounds.max.x-bounds.min.x>12 || bounds.max.z-bounds.min.z>12)throw new Error('Detail outside regional bounds');
+ const maxSpan=place.id==='sakura-osm-city'?19:12;
+ if(bounds.isEmpty() || bounds.max.x-bounds.min.x>maxSpan || bounds.max.z-bounds.min.z>maxSpan)throw new Error('Detail outside regional bounds');
  return bounds;
 }
 export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;base:string;landmarkBase:(x:number,z:number)=>number;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string,patch?:PatchFeather)=>void}){
@@ -186,7 +191,7 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='osm'?.075:(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='osm'?(place.id==='sakura-osm-city'?.45:.075):(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
    const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'||place.kind==='hotta'||place.kind==='osm'):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
