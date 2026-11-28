@@ -461,3 +461,21 @@ test('spatial registry, URLs, ODbL links and Blender origins agree for all five 
   assert.equal(nearDetail([{...p,id:view,explicit:true}],...at,p.minZoom,view)?.id,view);
  }
 });
+
+test('Yatomi uses the audited finer terrain and a small opt-in asset',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ assert.equal(legacyView('/','?view=sakura-yatomi'),'sakura-yatomi');
+ const d=JSON.parse(gunzipSync(read('blender/osm/sakura-yatomi.json.gz')));
+ assert.equal(d.step,10);
+ assert.equal(d.terrain.length**2,32761);
+ assert.equal(d.buildings.length,9);
+ const f=read('public/assets/osm/sakura-yatomi.glb');assert.ok(f.length<1_200_000);
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(f.buffer.slice(f.byteOffset,f.byteOffset+f.byteLength),'');
+ assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),9);
+ let tris=0;
+ scene.traverse(m=>{if(m.isMesh)tris+=(m.geometry.index?.count??m.geometry.attributes.position.count)/3;});
+ assert.equal(tris,83196);
+});
