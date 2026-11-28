@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "verify": "node --test test/verify.mjs test/unified.mjs test/forest-four-way.mjs"
+    "verify": "node --test test/verify.mjs test/unified.mjs test/forest-four-way.mjs test/forest-municipal.mjs"
   },
   "dependencies": {
     "three": "0.180.0"
