@@ -347,3 +347,47 @@ test('OSM IDs are represented once across the compressed Blender building chunks
  assert.match(html,/© OpenStreetMap contributors/);
  assert.match(html,/href="\.\/data\/osm\/sakura-center\.geojson"/);
 });
+
+test('7004 Sakura city OSM footprints survive Blender batching at city zoom',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {createHash}=await import('node:crypto');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ const raw=gunzipSync(read('public/data/osm/sakura-city.geojson.gz'));
+ const ids=JSON.parse(raw).features.map(f=>f.id);
+ const parsed=JSON.parse(gunzipSync(read('blender/osm/sakura-city.json.gz')));
+ assert.equal(ids.length,7004);
+ assert.equal(ids.filter(id=>id.startsWith('relation/')).length,15);
+ assert.equal(parsed.provenance.footprintsSha256,createHash('sha256').update(raw).digest('hex'));
+ assert.deepEqual(ids,parsed.buildings.map(f=>f.id));
+ const file=read('public/assets/osm/sakura-city.glb');
+ assert.ok(file.length<2_750_000);
+ const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+ assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),7004);
+ assert.equal(scene.children[0].userData.dem_points,14641);
+ const {Vector3}=await import('three');
+ const u=new Vector3(), v=new Vector3(), w=new Vector3();
+ let tris=0, degenerate=0;
+ scene.traverse(m=>{
+  if(!m.isMesh)return;
+  const {index,attributes:{position}}=m.geometry;
+  for(let k=0;k<(index?.count??position.count);k+=3){
+   const vertex=j=>index?index.getX(k+j):k+j;
+   u.fromBufferAttribute(position,vertex(0));
+   v.fromBufferAttribute(position,vertex(1)).sub(u);
+   w.fromBufferAttribute(position,vertex(2)).sub(u);
+   if(v.cross(w).lengthSq()<1e-12)degenerate++;
+   tris++;
+  }
+ });
+ assert.equal(tris,145356);
+ assert.equal(degenerate,0);
+ const coords=[140.21378,35.69542];
+ const [x,z]=atlasPosition(...coords);
+ const choices=[{id:'sakura-osm-city',longitude:coords[0],latitude:coords[1],radius:10.5,minZoom:7,explicit:true}];
+ assert.equal(nearDetail(choices,x,z,8),undefined);
+ assert.equal(nearDetail(choices,x,z,8,'sakura-osm-city')?.id,'sakura-osm-city');
+ assert.equal(nearDetail(choices,x,z,6,'sakura-osm-city'),undefined);
+ assert.equal(legacyView('/','?view=sakura-osm-city'),'sakura-osm-city');
+});
