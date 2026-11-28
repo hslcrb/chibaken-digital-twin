@@ -12,6 +12,7 @@ from mathutils import Vector
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from osm_dem_contact import ground_contact_edge, triangle_height
+from build_yatomi_surfaces import apply_patch_detail
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 source = Path(args[0]) if args else ROOT/'blender/osm/sakura-center.json'
 d = json.loads(source.read_text())
@@ -20,7 +21,7 @@ citywide = d['half'] > 1000
 chunk_m = d.get('chunkM',130)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-place_name = {'sakura-center':'Sakura','sakura-city':'Sakura','yachiyo-city':'Yachiyo','narita-city':'Narita','inzai-city':'Inzai','yotsukaido-city':'Yotsukaido'}.get(stem,stem)
+place_name = {'sakura-center':'Sakura','sakura-city':'Sakura','yachiyo-city':'Yachiyo','narita-city':'Narita','inzai-city':'Inzai','yotsukaido-city':'Yotsukaido','sakura-yatomi':'Sakura Yatomi'}.get(stem,stem)
 scene.name = place_name + ' · mapped building envelopes'
 geometry = bpy.data.collections.new('Atlas mesh export')
 scene.collection.children.link(geometry)
@@ -60,6 +61,7 @@ for y in range(count-1):
         faces.extend(((i,i+1,i+count+1),(i,i+count+1,i+count)))
 ground=mesh('GSI measured ' + place_name + ' OSM terrain', verts, faces, [materials[3]])
 ground['dem_points']=count**2
+apply_patch_detail(d, ground, dem, mesh, material)
 if citywide:
     for face in ground.data.polygons:
         face.use_smooth = True
@@ -124,11 +126,11 @@ studio.objects.link(sun)
 sun.rotation_euler=(.62,-.58,-.6)
 cam_data=bpy.data.cameras.new(place_name + ' overview')
 cam_data.type='ORTHO'
-cam_data.ortho_scale=half*2.6 if citywide else 1050
+cam_data.ortho_scale=half*2.6 if citywide or 'surfaces' in d else 1050
 cam=bpy.data.objects.new(cam_data.name,cam_data)
 studio.objects.link(cam)
 target=Vector((0,0,dem(0,0)))
-cam.location=target+Vector((-670,-860,830))*(half/390 if citywide else 1)
+cam.location=target+Vector((-670,-860,830))*(half/390 if citywide or 'surfaces' in d else 1)
 cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
 cam_data.clip_end=half*9 if citywide else 5000
 scene.camera=cam
@@ -141,7 +143,7 @@ scene.render.resolution_percentage=100
 scene.render.image_settings.file_format='JPEG'
 scene.render.image_settings.quality=88
 bpy.context.preferences.filepaths.save_version=0
-output=ROOT/'public/assets/osm'
+output=Path(os.getenv('CHIBA_OSM_OUTPUT', ROOT/'public/assets/osm'))
 output.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(source.with_suffix('.blend')),compress=True)
 for obj in geometry.objects:
