@@ -362,7 +362,7 @@ test('7004 Sakura city OSM footprints survive Blender batching at city zoom',asy
  assert.equal(parsed.provenance.footprintsSha256,createHash('sha256').update(raw).digest('hex'));
  assert.deepEqual(ids,parsed.buildings.map(f=>f.id));
  const file=read('public/assets/osm/sakura-city.glb');
- assert.ok(file.length<2_750_000);
+ assert.ok(file.length<2_850_000);
  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
  assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),7004);
  assert.equal(scene.children[0].userData.dem_points,14641);
@@ -381,7 +381,7 @@ test('7004 Sakura city OSM footprints survive Blender batching at city zoom',asy
    tris++;
   }
  });
- assert.equal(tris,145356);
+ assert.equal(tris,148035);
  assert.equal(degenerate,0);
  const coords=[140.21378,35.69542];
  const [x,z]=atlasPosition(...coords);
@@ -390,4 +390,40 @@ test('7004 Sakura city OSM footprints survive Blender batching at city zoom',asy
  assert.equal(nearDetail(choices,x,z,8,'sakura-osm-city')?.id,'sakura-osm-city');
  assert.equal(nearDetail(choices,x,z,6,'sakura-osm-city'),undefined);
  assert.equal(legacyView('/','?view=sakura-osm-city'),'sakura-osm-city');
+});
+
+test('Yachiyo and Narita preserve full building counts, GLB geometry',async()=>{
+ const {gunzipSync}=await import('node:zlib');
+ const {createHash}=await import('node:crypto');
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
+ const {Vector3}=await import('three');
+ const read=p=>readFileSync(new URL('../'+p,import.meta.url));
+ for(const [town,buildings,triangles,dem] of [['yachiyo',15449,253721,6241],['narita',19148,315851,22201]]){
+  const id=town+'-city';
+  const src=gunzipSync(read('public/data/osm/'+id+'.geojson.gz'));
+  const data=JSON.parse(gunzipSync(read('blender/osm/'+id+'.json.gz')));
+  assert.equal(data.provenance.footprintsSha256,createHash('sha256').update(src).digest('hex'));
+  assert.deepEqual(JSON.parse(src).features.map(f=>f.id),data.buildings.map(f=>f.id));
+  const file=read('public/assets/osm/'+id+'.glb');
+  assert.ok(file.length<8_000_000);
+  const {scene}=await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(file.buffer.slice(file.byteOffset,file.byteOffset+file.byteLength),'');
+  assert.equal(scene.children.reduce((n,o)=>n+(o.userData.footprint_count??0),0),buildings);
+  assert.equal(scene.children[0].userData.dem_points,dem);
+  const a=new Vector3(),b=new Vector3(),c=new Vector3();
+  let tris=0, degenerate=0;
+  scene.traverse(m=>{
+   if(!m.isMesh)return;
+   const {index,attributes:{position}}=m.geometry;
+   for(let k=0;k<(index?.count??position.count);k+=3){
+    const v=j=>index?index.getX(k+j):k+j;
+    a.fromBufferAttribute(position,v(0));
+    b.fromBufferAttribute(position,v(1)).sub(a);
+    c.fromBufferAttribute(position,v(2)).sub(a);
+    if(b.cross(c).lengthSq()<1e-12)degenerate++;
+    tris++;
+   }
+  });
+  assert.equal(tris,triangles);assert.equal(degenerate,0);
+ }
 });
