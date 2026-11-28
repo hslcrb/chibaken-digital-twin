@@ -1,6 +1,7 @@
 """Project an independently licensed footprint extract onto GSI terrain."""
 import argparse
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
 from io import BytesIO
 import json
@@ -42,39 +43,60 @@ def main():
     p.add_argument('source', type=Path)
     p.add_argument('output', type=Path)
     p.add_argument('--cache', type=Path, default=Path('.source-cache/osm-gsi'))
+    p.add_argument('--center', type=float, nargs=2, default=CENTER)
+    p.add_argument('--half', type=int, default=HALF)
+    p.add_argument('--step', type=int, default=STEP)
+    p.add_argument('--chunk', type=int, default=130)
+    p.add_argument('--regional-dem', action='store_true')
     a = p.parse_args()
-    lon, lat = CENTER
+    lon, lat = a.center
+    if min(a.half, a.step, a.chunk) <= 0 or (2*a.half) % a.step:
+        p.error('positive dimensions and an exact grid division are required')
     ky = EARTH_RADIUS*radians(1)
     kx = ky*cos(radians(lat))
     a.cache.mkdir(parents=True, exist_ok=True)
     tiles, sources, terrain_counts = {}, {}, Counter()
 
+    layers = [('dem_png',14)] if a.regional_dem else [('dem5a_png',15),('dem_png',14)]
+
+    def url_at(layer, zoom, e, n):
+        x, y = tile_pixel(lon+e/kx, lat+n/ky, zoom)
+        return f'{GSI}/{layer}/{zoom}/{x//256}/{y//256}.png', x%256, y%256
+
+    def read_tile(url):
+        dest = a.cache / url.replace(GSI+'/', '').replace('/', '-')
+        try:
+            if not dest.exists():
+                with urlopen(url, timeout=20) as response:
+                    dest.write_bytes(response.read())
+            data = dest.read_bytes()
+            return url, Image.open(BytesIO(data)).convert('RGB'), sha256(data).hexdigest()
+        except HTTPError as error:
+            if error.code != 404:
+                raise
+            return url, None, None
+
+    axis = list(range(-a.half, a.half+1, a.step))
+    if a.regional_dem:
+        tile_urls = sorted({url_at(layer, zoom, e,n)[0] for layer,zoom in layers for n in axis for e in axis})
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            for u, image, sig in pool.map(read_tile,tile_urls):
+                tiles[u] = image
+                if sig: sources[u] = sig
+
     def z_at(e, n):
-        for layer, zoom in [('dem5a_png', 15), ('dem_png', 14)]:
-            x, y = tile_pixel(lon+e/kx, lat+n/ky, zoom)
-            url = f'{GSI}/{layer}/{zoom}/{x//256}/{y//256}.png'
+        for layer, zoom in layers:
+            url, x, y = url_at(layer,zoom,e,n)
             if url not in tiles:
-                dest = a.cache / url.replace(GSI+'/', '').replace('/', '-')
-                try:
-                    if not dest.exists():
-                        with urlopen(url, timeout=15) as response:
-                            data = response.read()
-                        dest.write_bytes(data)
-                    data = dest.read_bytes()
-                    tiles[url] = Image.open(BytesIO(data)).convert('RGB')
-                    sources[url] = sha256(data).hexdigest()
-                except HTTPError as err:
-                    if err.code != 404:
-                        raise
-                    tiles[url] = None
+                _, tiles[url], digest = read_tile(url)
+                if digest: sources[url] = digest
             image = tiles[url]
-            v = decode(image.getpixel((x%256, y%256))) if image else None
-            if v is not None:
+            value = decode(image.getpixel((x,y))) if image else None
+            if value is not None:
                 terrain_counts[layer] += 1
-                return v
+                return value
         raise ValueError(f'No DEM at {e}, {n}; no invented height.')
 
-    axis = list(range(-HALF, HALF+1, STEP))
     terrain = [[z_at(e,n) for e in axis] for n in axis]
     height_counts = Counter()
     buildings = []
@@ -89,7 +111,7 @@ def main():
             polygon = orient(transform(sub, local, interleaved=False), sign=1)
             if not polygon.is_valid or polygon.area <= .05:
                 raise ValueError('Unusable sub-polygon: '+entry['id'])
-            if not all(abs(x) < HALF for x in polygon.bounds):
+            if not all(abs(x) < a.half for x in polygon.bounds):
                 raise ValueError('Increase terrain halo for '+entry['id'])
             tris = list(constrained_delaunay_triangles(polygon).geoms)
             if abs(sum(t.area for t in tris)-polygon.area) > 1e-5:
@@ -102,7 +124,8 @@ def main():
                           'heightM':round(h,3),'heightSource':method,'parts':blocks})
     source = {'footprintsSha256':sha256(source_bytes).hexdigest(),'gsiTileSha256':sources}
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text(json.dumps({'center':CENTER,'half':HALF,'step':STEP,'terrain':terrain,
+    a.output.write_text(json.dumps({'center':a.center,'half':a.half,'step':a.step,
+        **({'chunkM':a.chunk} if a.chunk != 130 else {}),'terrain':terrain,
         'terrainCounts':terrain_counts,'heightCounts':height_counts,
         'buildings':buildings,'provenance':source},separators=(',',':'))+'\n')
     print(len(buildings),dict(height_counts),dict(terrain_counts),flush=True)
