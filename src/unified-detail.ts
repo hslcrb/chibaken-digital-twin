@@ -27,6 +27,12 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'sakura-osm-city',name:'사쿠라시 전역 · OSM 건물',longitude:140.21378,latitude:35.69542,radius:10.5,span:16.8,
   explicit:true,minZoom:7,asset:'assets/osm/sakura-city.glb',kind:'osm',target:[0,22,0],
   caption:'© OpenStreetMap contributors (ODbL) · 사쿠라시 경계 안 스냅샷의 건물 7,004개 · 개별 높이·배치 상세는 도심 장면 참조'},
+ {id:'yachiyo-osm-city',name:'야치요시 전역 · OSM 건물',longitude:140.1074031,latitude:35.7382071125,radius:7.5,span:10.92,
+  explicit:true,minZoom:10,asset:'assets/osm/yachiyo-city.glb',kind:'osm',target:[0,22,0],
+  caption:'© OpenStreetMap contributors (ODbL) · 야치요시 스냅샷 건물 15,449개 · 높이와 지붕은 근사'},
+ {id:'narita-osm-city',name:'나리타시 전역 · OSM 건물',longitude:140.3608497925,latitude:35.8128186395,radius:14,span:20.72,
+  explicit:true,minZoom:6,asset:'assets/osm/narita-city.glb',kind:'osm',target:[0,26,0],
+  caption:'© OpenStreetMap contributors (ODbL) · 나리타시 스냅샷 건물 19,148개 · 지도에 기록된 외곽과 근사 높이'},
  {id:'sakura-osm-center',name:'사쿠라시 · 도심 OSM 건물',longitude:140.2249,latitude:35.7235,radius:.43,span:.68,
   explicit:true,asset:'assets/osm/sakura-center.glb',kind:'osm',target:[0,25,0],
   caption:'© OpenStreetMap contributors (ODbL) · 도심 표본의 지도 건물 윤곽과 GSI 표고 · 미기록 높이와 지붕은 근사'},
@@ -102,7 +108,7 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
   if(place.id==='byobugaura')repairStrataNormals(terrain);
   if(place.id==='porttower')attachPortGlazing(group);
  }
- if(place.kind==='osm'&&(!group.children.some(o=>o.name.startsWith('GSI_measured_Sakura_OSM_terrain')) ||
+ if(place.kind==='osm'&&(!group.children.some(o=>/^GSI_measured_.+_OSM_terrain/.test(o.name)) ||
     !group.children.some(o=>Number(o.userData.footprint_count)>5)))throw new Error('Missing OSM Sakura buildings');
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
  if(place.kind==='castle'){
@@ -137,7 +143,7 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
  group.position.set(x,ground,z);
  group.updateMatrixWorld(true);
  const bounds=new Box3().setFromObject(group);
- const maxSpan=place.id==='sakura-osm-city'?19:12;
+ const maxSpan=place.kind==='osm'?Math.max(12,place.span*1.13):12;
  if(bounds.isEmpty() || bounds.max.x-bounds.min.x>maxSpan || bounds.max.z-bounds.min.z>maxSpan)throw new Error('Detail outside regional bounds');
  return bounds;
 }
@@ -191,7 +197,7 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='osm'?(place.id==='sakura-osm-city'?.45:.075):(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='osm'?(place.minZoom!==undefined?.45:.075):(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
    const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'||place.kind==='hotta'||place.kind==='osm'):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){

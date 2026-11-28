@@ -93,7 +93,7 @@ export async function mountAtlas(ui: AtlasUI) {
     function detailSolid(mesh:Mesh,root:Object3D){
       if(isDetailSolid(mesh.name))return true;
       for(let node=mesh.parent;node&&node!==root;node=node.parent){
-        if(/^OSM_mapped_building_chunk_|^GSI_measured_Sakura_OSM_terrain/.test(node.name))return true;
+        if(/^OSM_mapped_building_chunk_|^GSI_measured_.+_OSM_terrain/.test(node.name))return true;
       }
       return false;
     }
@@ -106,7 +106,7 @@ export async function mountAtlas(ui: AtlasUI) {
       const root=atlasDetails.solidGroup;
       if(root!==detailRoot){
         detailRoot=root;
-        detailGrid=root?collidableTriangles(root,mesh=>!(mesh instanceof InstancedMesh)&&detailSolid(mesh,root),atlasDetails.active?.id==='sakura-osm-city'?.14:.045):undefined;
+        detailGrid=root?collidableTriangles(root,mesh=>!(mesh instanceof InstancedMesh)&&detailSolid(mesh,root),atlasDetails.active?.kind==='osm'&&atlasDetails.active.minZoom!==undefined?.14:.045):undefined;
       }
       return detailGrid?[regionalGrid,detailGrid]:[regionalGrid];
     }
@@ -176,7 +176,7 @@ export async function mountAtlas(ui: AtlasUI) {
       const targetY=Number.isFinite(siteGround)?siteGround:0;
       controls.maxZoom=place.kind==='landmark'?MAX_LANDMARK_ZOOM:MAX_ATLAS_ZOOM;
       controls.target.set(x+dx*sx,targetY+dy*sy,z+dz*sz);
-      camera.position.copy(controls.target).add(place.id==='sakura-osm-city'?new Vector3(-12,18,17):cityHallFocus==='city-hall-northeast'
+      camera.position.copy(controls.target).add(place.kind==='osm'&&place.minZoom!==undefined?new Vector3(-12,18,17).multiplyScalar(place.span/16.8):cityHallFocus==='city-hall-northeast'
         ?new Vector3(2.65,.95,-1.95)
         :new Vector3(-1.65,place.kind==='coast'?1.85:place.kind==='castle'?1.75:(place.kind==='samurai'||place.kind==='hotta')?1.35:1.12,place.kind==='campus'?-2.65:2.65));
       const width=camera.right-camera.left,height=camera.top-camera.bottom;
