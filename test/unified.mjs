@@ -392,14 +392,14 @@ test('7004 Sakura city OSM footprints survive Blender batching at city zoom',asy
  assert.equal(legacyView('/','?view=sakura-osm-city'),'sakura-osm-city');
 });
 
-test('Yachiyo and Narita preserve full building counts, GLB geometry',async()=>{
+test('municipal scenes preserve complete building counts and nondegenerate GLB geometry',async()=>{
  const {gunzipSync}=await import('node:zlib');
  const {createHash}=await import('node:crypto');
  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
  const {MeshoptDecoder}=await import('three/addons/libs/meshopt_decoder.module.js');
  const {Vector3}=await import('three');
  const read=p=>readFileSync(new URL('../'+p,import.meta.url));
- for(const [town,buildings,triangles,dem] of [['yachiyo',15449,253721,6241],['narita',19148,315851,22201]]){
+ for(const [town,buildings,triangles,dem] of [['yachiyo',15449,253721,6241],['narita',19148,315851,22201],['inzai',1415,58434,14641],['yotsukaido',5903,108173,5041]]){
   const id=town+'-city';
   const src=gunzipSync(read('public/data/osm/'+id+'.geojson.gz'));
   const data=JSON.parse(gunzipSync(read('blender/osm/'+id+'.json.gz')));
