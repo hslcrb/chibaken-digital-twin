@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'campus'; localR?:number;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'campus'; localR?:number;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -24,6 +24,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'otaki-town',name:'오타키마치 · 大多喜町',longitude:140.24555556,latitude:35.285,radius:1.22,span:1.48,
   asset:'assets/towns/otaki-town.glb',kind:'town',target:[0,26,0],
   caption:'국토지리원 건물 윤곽 1,047개와 도로·하천 · 높이와 지붕은 근사'},
+ {id:'sakura-furusato-square',name:'사쿠라시 · 후루사토 광장',longitude:140.201669,latitude:35.741339,radius:.23,span:.205,
+  asset:'assets/sakura/furusato-square.glb',kind:'square',target:[41,4,53],
+  caption:'2025년 시 자료 기준 재정비 전 외관. 리프데·사란카·수변을 둘러볼 수 있으며 현재 공사·개방 상황을 나타내지 않습니다.'},
  {id:'sakura-liefde',name:'사쿠라 후루사토 광장 · 리프데',longitude:140.201669,latitude:35.741339,radius:.15,span:.067,
   asset:'assets/sakura/liefde.glb',kind:'landmark',target:[0,12,0],
   caption:'사쿠라시 제원: 본체 15.6m · 날개 지름 27.5m. 공개 사진 기반 외관 연구이며 세부 치수와 방향은 근사.'},
@@ -60,15 +63,20 @@ function makeCutout(bounds:Box3, inset:number):Plane[]{
 // Keep coarse ground under the outer transition, so an edge is a change in
 // survey resolution rather than a rectangular void. Fade only land here; buildings
 // and mapped waterways are kept opaque. Coast layers still use exact patch limits.
-function featherGround(group:Group,bounds:Box3,inset:number):PatchFeather|undefined{
+function featherGround(group:Group,bounds:Box3,inset:number,dither:boolean):PatchFeather|undefined{
  const terrain=group.children.find(o=>o instanceof Mesh && /^GSI[ _]/.test(o.name));
  if(!(terrain instanceof Mesh))return;
  // Use only land bounds. Buildings or waterways can protrude beyond a local survey.
+ const water=dither?group.getObjectByName('GSI_Kashimagawa_water'):undefined;
  const land=new Box3().setFromObject(terrain);
+ if(water instanceof Mesh)land.union(new Box3().setFromObject(water));
  if(land.isEmpty()||!bounds.containsBox(land))return;
  const patch={lowX:land.min.x,lowZ:land.min.z,highX:land.max.x,highZ:land.max.z,
-  round:inset*.9,inset};
- for(const mat of [terrain.material].flat())groundTransition(mat,'detail',patch);
+  round:inset*.9,inset,dither};
+ // Clip shore-facing road tails against the same rounded patch.
+ const road=dither?group.getObjectByName('GSI_square_road_centerline'):undefined;
+ for(const mesh of [terrain,water,road])if(mesh instanceof Mesh)
+  for(const mat of [mesh.material].flat())groundTransition(mat,dither?'detail-dither':'detail',patch);
  return patch;
 }
 function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>number):Box3{
@@ -79,6 +87,10 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
   if(place.id==='porttower')attachPortGlazing(group);
  }
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
+ if(place.kind==='square'){
+  if(!['GSI_square_ground','GSI_Kashimagawa_water','Saranka_gabled_roof','Liefde_masonry']
+      .every(name=>group.getObjectByName(name) instanceof Mesh))throw new Error('Incomplete Furusato Square GLB');
+ }
  if(place.kind==='campus'){
   const hasGround=group.children.some(o=>o instanceof Mesh&&Number(o.userData.dem_points)>10_000);
   const buildings=new Set(group.children.map(o=>o.userData.school_id));
@@ -151,8 +163,8 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:place.kind==='campus'?.07:0;
-   const patch=inset?featherGround(group,bounds,inset):undefined;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:(place.kind==='campus'||place.kind==='square')?.07:0;
+   const patch=inset?featherGround(group,bounds,inset,place.kind==='square'):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
     const first=cache.keys().next().value!;

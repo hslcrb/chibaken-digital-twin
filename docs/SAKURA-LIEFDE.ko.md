@@ -1,5 +1,7 @@
 # 사쿠라 후루사토 광장: 리프데 외관 연구
 
+광장·사란카·수변을 함께 보려면 [후루사토 광장 외관](SAKURA-FURUSATO-SQUARE.ko.md)을 참고하십시오. 이 문서는 풍차 단독 모델의 제작 기록입니다.
+
 [아틀라스 경로](https://twin.chibaken.rhee.life/?view=sakura-liefde) (이 변경이 웹에 배포된 뒤 사용 가능) · [Blender 원본](../blender/sakura/liefde.blend) · [GLB](../public/assets/sakura/liefde.glb)
 
 ![사쿠라 리프데 Blender 외관 렌더. 주변 평원은 설명용입니다.](renders/sakura-liefde.jpg)
