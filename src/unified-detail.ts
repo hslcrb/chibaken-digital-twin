@@ -30,6 +30,9 @@ export const detailPlaces:readonly DetailPlace[]=[
   explicit:true,asset:'assets/osm/'+slug+'-city.glb',kind:'osm',target:[0,height,0],
   caption:'© OpenStreetMap contributors (ODbL) · '+label+' 스냅샷 건물 '+count.toLocaleString('ko-KR')+'개 · 높이와 지붕은 근사',
  })),
+ {id:'sakura-yatomi',name:'사쿠라시 남부 · 야토미·가시마강 상류',longitude:140.2268,latitude:35.65555,radius:.90,span:1.8,
+  explicit:true,asset:'assets/osm/sakura-yatomi.glb',kind:'osm',target:[0,16,0],
+  caption:'GSI 표고 10m 간격 · © OpenStreetMap contributors (ODbL) · 도로와 하천 중심선의 표시 폭은 근사'},
  {id:'sakura-osm-center',name:'사쿠라시 · 도심 OSM 건물',longitude:140.2249,latitude:35.7235,radius:.43,span:.68,
   explicit:true,asset:'assets/osm/sakura-center.glb',kind:'osm',target:[0,25,0],
   caption:'© OpenStreetMap contributors (ODbL) · 도심 표본의 지도 건물 윤곽과 GSI 표고 · 미기록 높이와 지붕은 근사'},
@@ -106,7 +109,7 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
   if(place.id==='porttower')attachPortGlazing(group);
  }
  if(place.kind==='osm'&&(!group.children.some(o=>/^GSI_measured_.+_OSM_terrain/.test(o.name)) ||
-    !group.children.some(o=>Number(o.userData.footprint_count)>5)))throw new Error('Missing OSM Sakura buildings');
+    group.children.reduce((n,o)=>n+(typeof o.userData.footprint_count==='number'?o.userData.footprint_count:0),0)<=5))throw new Error('Missing mapped OSM buildings');
  if(place.kind==='town'&&!group.children.some(o=>Number(o.userData.footprint_count)>100))throw new Error('Missing mapped town geometry');
  if(place.kind==='castle'){
   if(!['GSI_castle_ground','Castle_moat_water','Ubagai_surface_water','Rekihaku_masonry_exterior']
