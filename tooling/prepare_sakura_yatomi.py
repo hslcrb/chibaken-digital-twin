@@ -17,9 +17,14 @@ from shapely import transform
 from geo import EARTH_RADIUS
 from osm_dem_contact import triangle_height
 
-CENTER = (140.2268, 35.65555)
+PROFILES = {
+    'sakura-yatomi': ((140.2268, 35.65555), 900, 'Sakura south: Sakado–Yatomi upland and valley',
+                     'https://www.city.sakura.lg.jp/material/files/group/61/Sakura_city_bunkazaichiikikeikaku202404.pdf'),
+    'yachiyo-shinkawa': ((140.1128, 35.7305), 800, 'Yachiyo: Shinkawa river and Murakami–Kayada terrace edges',
+                       'https://www.pref.chiba.lg.jp/kouen/toshikouen/guidemap/yachiyo.html'),
+}
+CENTER, HALF, _, _ = PROFILES['sakura-yatomi']
 STEP = 10
-HALF = 900
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -42,13 +47,14 @@ def select_footprints(data):
     north=EARTH_RADIUS*radians(1);east=north*cos(radians(CENTER[1]))
     bbox=[CENTER[0]-span/east,CENTER[1]-span/north,CENTER[0]+span/east,CENTER[1]+span/north]
     return {**data, 'bbox':bbox, 'features':out, 'counts':{'published':len(out)},
-            'scope': 'Yatomi building polygons wholly at least 85 m from terrain edge'}
+            'scope': ('Yatomi building polygons wholly at least 85 m from terrain edge' if CENTER==PROFILES['sakura-yatomi'][0] else 'Shinkawa building polygons wholly at least 85 m from terrain edge')}
 
 
-def extract_lines(path):
+def extract_lines(path, profile):
     geo_to_local = projector(CENTER)
     clip = box(-HALF+85, -HALF+85, HALF-85, HALF-85)
     widths = {'primary':7,'secondary':6,'tertiary':5,'residential':4,'unclassified':3.3,'service':2.5,'track':1.8}
+    if profile=='yachiyo-shinkawa': widths.update({'footway':1.2,'path':1.2,'cycleway':2.3,'pedestrian':2.4})
     features = {}
     for o in osmium.FileProcessor(path).with_locations('flex_mem').with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
         highway = o.tags.get('highway')
@@ -116,6 +122,7 @@ def compare(detail, city):
 
 def parse():
     p=argparse.ArgumentParser()
+    p.add_argument('--profile',choices=PROFILES,default='sakura-yatomi')
     p.add_argument('--footprints',type=Path,required=True)
     p.add_argument('--osm',type=Path,required=True)
     p.add_argument('--city-dem',type=Path,required=True)
@@ -127,6 +134,8 @@ def parse():
 
 
 def main(a):
+    global CENTER, HALF
+    CENTER, HALF, site, source = PROFILES[a.profile]
     def write(path, doc):
         path.parent.mkdir(parents=True,exist_ok=True)
         data=(json.dumps(doc,ensure_ascii=False,separators=(',',':'))+'\n').encode()
@@ -151,7 +160,7 @@ def main(a):
                     '--cache',str(a.cache),'--center',*map(str,CENTER),'--half',str(HALF),'--step',str(STEP),
                     '--chunk','400'],check=True)
     detail=json.loads(raw(a.output))
-    lines=extract_lines(a.osm)
+    lines=extract_lines(a.osm,a.profile)
     detail['lines']=lines
     north=EARTH_RADIUS*radians(1);east=north*cos(radians(CENTER[1]))
     write(a.line_output,{'type':'FeatureCollection','bbox':footprints['bbox'],
@@ -164,10 +173,12 @@ def main(a):
                          round(CENTER[0]+e/east,7),round(CENTER[1]+n/north,7)]
                          for e,n in seg] for seg in x['lines']]}} for x in lines]})
     detail['terrainBaseline'], detail['terrainBaselineStats']=compare(detail,city)
-    detail['provenance']['scene']='Sakura south: Sakado–Yatomi upland and valley'
+    detail['provenance']['scene']=site
     detail['provenance']['osmExtractSnapshot']=snapshot
     detail['provenance']['osmLinePbfSha256']=source_digest
-    detail['provenance']['municipalLandscapePlan']='https://www.city.sakura.lg.jp/material/files/group/61/Sakura_city_bunkazaichiikikeikaku202404.pdf'
+    if a.profile=='yachiyo-shinkawa': detail['provenance']['landscapeSiteReference']=source
+    if a.profile=='yachiyo-shinkawa': detail['provenance']['shinkawaWalkReference']='https://www.city.yachiyo.lg.jp/soshiki/46/4015.html'
+    if a.profile=='sakura-yatomi': detail['provenance']['municipalLandscapePlan']=source
     write(a.output,detail)
     extracted.unlink()
     print(json.dumps({'buildings':len(footprints['features']),'lines':Counter(x['kind'] for x in lines),

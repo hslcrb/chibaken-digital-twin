@@ -20,7 +20,7 @@ const verts = Array.from({length:position.count}, (_,i)=>new Vector3().fromBuffe
 const ix=mesh.geometry.index.array;
 const originalBytes=gunzipSync(readFileSync(detail));
 const d=JSON.parse(originalBytes);
-assert.deepEqual([d.center,d.step,d.half],[[140.2268,35.65555],10,900],'audit applies to the Yatomi mesh only');
+assert(d.step===10 && ((d.half===900 && d.center[0]===140.2268 && d.center[1]===35.65555) || (d.half===800 && d.center[0]===140.1128 && d.center[1]===35.7305)), 'not a registered GSI local detail');
 const D = Math.PI/180, earth = 6371008.8, ref = Math.cos(35.5*D);
 const x0=(d.center[0]-140.3)*earth/1000*D*ref;
 const z0=(35.5-d.center[1])*earth/1000*D;
@@ -65,14 +65,14 @@ const samples=d.terrain.map((row,j)=>row.map((observed,i)=>{
  all.push({x,n,observed,base,delta:observed-base,abs:Math.abs(observed-base),distance,alpha:smooth(distance/inset)});
  return +base.toFixed(6);
 }));
-const shapeA=all.filter(v=>Math.abs(v.x)<=815&&Math.abs(v.n)<=815);
+const shapeA=all.filter(v=>Math.abs(v.x)<=d.half-85&&Math.abs(v.n)<=d.half-85);
 const digest=createHash('sha256').update(glb).digest('hex');
 const geometrySha256 = createHash('sha256').update(Buffer.from(position.array.buffer,position.array.byteOffset,position.array.byteLength)).update(Buffer.from(ix.buffer,ix.byteOffset,ix.byteLength)).digest('hex');
 const report={studyInputSha256:createHash('sha256').update(originalBytes).digest('hex'),normalizedRegionalGlbSha256:digest,geometrySha256,points:all.length,metrics:{
   perimeter:gather(p=>Math.abs(p.x)===d.half||Math.abs(p.n)===d.half),
   visibleFeather:gather(p=>p.distance>0&&p.distance<inset),
   strongestMix:gather(p=>p.alpha>=.25&&p.alpha<=.75),
-  coreWithGeometry:gather(p=>Math.abs(p.x)<=815&&Math.abs(p.n)<=815),
+  coreWithGeometry:gather(p=>Math.abs(p.x)<=d.half-85&&Math.abs(p.n)<=d.half-85),
   worstVisibleFeather:all.filter(p=>p.distance>0&&p.distance<inset).sort((a,b)=>b.abs-a.abs)[0],
   coreNearestRoundedEdgeM:Math.min(...shapeA.map(v=>v.distance))
  },samples};
