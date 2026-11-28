@@ -1,4 +1,5 @@
 # chibaken-digital-twin
+- [옛 호타 저택과 사쿠라 정원: 본채 다섯 동의 외관과 Blender 렌더](docs/SAKURA-HOTTA.ko.md)
 - [사쿠라 무가 저택 거리: 다케이·다지마·가와라 외관과 Blender 렌더](docs/SAKURA-SAMURAI-STREET.ko.md)
 - [사쿠라성터 공원과 국립역사민속박물관: 현존 해자·토루와 렌더 2컷](docs/SAKURA-CASTLE-PARK.ko.md)
 - [사쿠라 후루사토 광장: 사란카·수변·풍차, Blender 스틸 2컷](docs/SAKURA-FURUSATO-SQUARE.ko.md)

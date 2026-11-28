@@ -11,7 +11,7 @@ import {attachPortGlazing,isPortEnvironment} from './port-glazing';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
- asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'; localR?:number;
+ asset:string; caption:string; kind:'coast'|'city'|'town'|'landmark'|'square'|'castle'|'campus'|'samurai'|'hotta'; localR?:number;
  target?:readonly [number,number,number];
 }
 export const detailPlaces:readonly DetailPlace[]=[
@@ -33,6 +33,9 @@ export const detailPlaces:readonly DetailPlace[]=[
  {id:'sakura-samurai-street',name:'사쿠라시 · 무가 저택 거리',longitude:140.22425,latitude:35.71718,radius:.175,span:.104,
   asset:'assets/sakura/samurai-street.glb',kind:'samurai',target:[42,29.5,61],
   caption:'옛 다케이·다지마·가와라 저택의 공개 외관. 다지마 지붕 보수 전 모습을 참고했으며 높이·문 위치는 근사입니다.'},
+ {id:'sakura-hotta-residence',name:'사쿠라시 · 옛 호타 저택과 정원',longitude:140.23588,latitude:35.71405,radius:.19,span:.122,
+  asset:'assets/sakura/hotta-residence.glb',kind:'hotta',target:[2,34,14],
+  caption:'현관·접객·거실·서재·욕실 다섯 동의 외관과 사쿠라 정원. 건물 구분·높이·식생은 시 자료와 지도에서 근사했습니다.'},
  {id:'sakura-liefde',name:'사쿠라 후루사토 광장 · 리프데',longitude:140.201669,latitude:35.741339,radius:.15,span:.067,
   asset:'assets/sakura/liefde.glb',kind:'landmark',target:[0,12,0],
   caption:'사쿠라시 제원: 본체 15.6m · 날개 지름 27.5m. 공개 사진 기반 외관 연구이며 세부 치수와 방향은 근사.'},
@@ -80,7 +83,7 @@ function featherGround(group:Group,bounds:Box3,inset:number,dither:boolean):Patc
  const patch={lowX:land.min.x,lowZ:land.min.z,highX:land.max.x,highZ:land.max.z,
   round:inset*.9,inset,dither};
  // Clip shore-facing road tails against the same rounded patch.
- const road=dither?(group.getObjectByName('GSI_square_road_centerline')??group.getObjectByName('GSI_castle_road_centerline')??group.getObjectByName('GSI_samurai_road_centerline')):undefined;
+ const road=dither?group.children.find(o=>o instanceof Mesh&&/^GSI_.*_road_centerline$/.test(o.name)):undefined;
  for(const mesh of [terrain,water,road])if(mesh instanceof Mesh)
   for(const mat of [mesh.material].flat())groundTransition(mat,dither?'detail-dither':'detail',patch);
  return patch;
@@ -99,6 +102,9 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
  }
  if(place.kind==='samurai'&&!['GSI_samurai_ground','Takei_hip_roof','Tajima_thatch','Kawahara_thatch','Street_earthen_banks']
    .every(name=>group.getObjectByName(name) instanceof Mesh))throw new Error('Incomplete Sakura Samurai Street GLB');
+ if(place.kind==='hotta'&&!['GSI_hotta_ground','Hotta_Reception_tiled_roof','Hotta_Study_copper_eaves','Hotta_Living_upper_tiled_roof',
+   'Hotta_Entrance_tiled_roof','Hotta_Bath_tiled_roof','Hotta_garden_lantern']
+   .every(name=>group.getObjectByName(name) instanceof Mesh))throw new Error('Incomplete Sakura Garden GLB');
  if(place.kind==='square'){
   if(!['GSI_square_ground','GSI_Kashimagawa_water','Saranka_gabled_roof','Liefde_masonry']
       .every(name=>group.getObjectByName(name) instanceof Mesh))throw new Error('Incomplete Furusato Square GLB');
@@ -175,8 +181,8 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
    group=(await loader.parseAsync(bytes,'')).scene;
    if(request!==current || current.signal.aborted){dispose(group);if(request!==current)return;group=undefined;throw new Error('Detail timed out');}
    const bounds=extent(place,group,landmarkBase);
-   const inset=place.kind==='city'?.46:place.kind==='town'?.19:(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:place.kind==='samurai'?.045:0;
-   const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'):undefined;
+   const inset=place.kind==='city'?.46:place.kind==='town'?.19:(place.kind==='campus'||place.kind==='square')?.07:place.kind==='castle'?.105:(place.kind==='samurai'||place.kind==='hotta')?.045:0;
+   const patch=inset?featherGround(group,bounds,inset,place.kind==='square'||place.kind==='castle'||place.kind==='samurai'||place.kind==='hotta'):undefined;
    cache.set(place.id,{group,patch,planes:patch||place.kind==='landmark'?null:makeCutout(bounds,inset)});scene.add(group);
    if(cache.size>3){
     const first=cache.keys().next().value!;

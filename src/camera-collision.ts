@@ -89,7 +89,7 @@ export function isDetailSolid(name:string) {
  // the color sea or informational outlines into invisible obstacles.
  const words=name.toLowerCase().replace(/[_-]/g,' ');
  if(/water plane|surface water|surf water|bay surface|harbor water|pacific surface|swell study|wash ·|foam|ponds|canopy|shelter belt|road centerline/.test(words))return false;
- return /plateau lod|measured.*(?:terrain|ground)|gsi terrain|gsi square ground|gsi castle ground|gsi samurai ground|street earthen banks|(?:takei|tajima|kawahara) plaster panels|saranka timbers|saranka gabled roof|mapped building|town roofs|visitor building|masonry|painted|glazing|patina|plinth|decks?|pier|lighthouse|tower|plaza|breakwater|groyne|harbor arms|public landing|walkway|toe apron|foreshore|rock ledge|rocky shelves/i.test(words);
+ return /plateau lod|measured.*(?:terrain|ground)|gsi terrain|gsi square ground|gsi castle ground|gsi samurai ground|gsi hotta ground|hotta .*plaster wall|hotta .*roof|street earthen banks|(?:takei|tajima|kawahara) plaster panels|saranka timbers|saranka gabled roof|mapped building|town roofs|visitor building|masonry|painted|glazing|patina|plinth|decks?|pier|lighthouse|tower|plaza|breakwater|groyne|harbor arms|public landing|walkway|toe apron|foreshore|rock ledge|rocky shelves/i.test(words);
 }
 export function collidableTriangles(root:Object3D,nameFilter:(mesh:Mesh)=>boolean,cellSize:number,accept?:(point:Vector3)=>boolean){
  const grid=new TriangleGrid(cellSize,accept);
