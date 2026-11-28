@@ -1,0 +1,31 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tooling'))
+from extract_osm_buildings import extract
+
+
+class Footprints(unittest.TestCase):
+    def test_multipolygon_preserves_courtyard_and_owns_duplicate_way(self):
+        coords = [(140,35),(140.005,35),(140.005,35.005),(140,35.005),
+                  (140.001,35.001),(140.002,35.001),(140.002,35.002),(140.001,35.002)]
+        nodes = ''.join(f'<node id="{i}" lon="{x}" lat="{y}"/>' for i,(x,y) in enumerate(coords,1))
+        def ring(i, ids, tag=''):
+            return f'<way id="{i}">'+''.join(f'<nd ref="{n}"/>' for n in ids)+tag+'</way>'
+        source = '<osm version="0.6">'+nodes+ring(100,[1,2,3,4,1],'<tag k="building" v="yes"/>')+ring(101,[5,6,7,8,5])+'''<relation id="300">
+          <member type="way" ref="100" role="outer"/><member type="way" ref="101" role="inner"/>
+          <tag k="type" v="multipolygon"/><tag k="building" v="yes"/>
+        </relation></osm>'''
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp)/'sample.osm'
+            file.write_text(source)
+            features, counts = extract(file,(139.99,34.99,140.01,35.01))
+        self.assertEqual(counts['duplicate_way'],1)
+        self.assertEqual([x['id'] for x in features],['relation/300'])
+        self.assertEqual(len(features[0]['geometry']['coordinates'][0]),2)
+
+
+if __name__ == '__main__':
+    unittest.main()
