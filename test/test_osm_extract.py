@@ -32,13 +32,16 @@ class Footprints(unittest.TestCase):
     def test_municipal_snapshot_ids_are_unique_and_in_boundary(self):
         root = Path(__file__).resolve().parents[1]
         source = json.loads((root/'blender/chiba-input.json').read_text())
-        for city,code,count,relations in [('sakura','12212',7004,15),('yachiyo','12221',15449,11),('narita','12211',19148,29)]:
+        seen = set()
+        for city,code,count,relations in [('sakura','12212',7004,15),('yachiyo','12221',15449,11),('narita','12211',19148,29),('inzai','12231',1415,7),('yotsukaido','12228',5903,2)]:
             with self.subTest(city=city):
                 with gzip_open(root/f'public/data/osm/{city}-city.geojson.gz','rt') as f:
                     data = json.load(f)
                 boundary = shape(next(x['geometry'] for x in source['municipalities'] if x['code']==code))
                 ids = {x['id'] for x in data['features']}
                 self.assertEqual(len(ids),len(data['features']))
+                self.assertFalse(seen & ids, "OSM building belongs to only one city")
+                seen.update(ids)
                 self.assertEqual(len(ids),data['counts']['published'])
                 self.assertEqual(len(ids),count)
                 self.assertEqual(sum(i.startswith('relation/') for i in ids),relations)

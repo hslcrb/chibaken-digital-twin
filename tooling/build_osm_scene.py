@@ -20,7 +20,7 @@ citywide = d['half'] > 1000
 chunk_m = d.get('chunkM',130)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-place_name = {'sakura-center':'Sakura','sakura-city':'Sakura','yachiyo-city':'Yachiyo','narita-city':'Narita'}.get(stem,stem)
+place_name = {'sakura-center':'Sakura','sakura-city':'Sakura','yachiyo-city':'Yachiyo','narita-city':'Narita','inzai-city':'Inzai','yotsukaido-city':'Yotsukaido'}.get(stem,stem)
 scene.name = place_name + ' · mapped building envelopes'
 geometry = bpy.data.collections.new('Atlas mesh export')
 scene.collection.children.link(geometry)
