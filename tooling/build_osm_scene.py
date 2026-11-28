@@ -4,11 +4,14 @@ from math import floor
 from pathlib import Path
 import os
 import sys
+from functools import partial
 
 import bpy
 from mathutils import Vector
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from osm_dem_contact import ground_contact_edge, triangle_height
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 source = Path(args[0]) if args else ROOT/'blender/osm/sakura-center.json'
 d = json.loads(source.read_text())
@@ -17,7 +20,8 @@ citywide = d['half'] > 1000
 chunk_m = d.get('chunkM',130)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
-scene.name = 'Sakura · mapped building envelopes'
+place_name = {'sakura-center':'Sakura','sakura-city':'Sakura','yachiyo-city':'Yachiyo','narita-city':'Narita'}.get(stem,stem)
+scene.name = place_name + ' · mapped building envelopes'
 geometry = bpy.data.collections.new('Atlas mesh export')
 scene.collection.children.link(geometry)
 studio = bpy.data.collections.new('Blender studio')
@@ -46,14 +50,7 @@ def mesh(name, verts, faces, mats):
 half, step = d['half'], d['step']
 rows = d['terrain']
 count = len(rows)
-def dem(x,y):
-    u = (x+half)/step
-    v = (y+half)/step
-    i,j=min(count-2,floor(u)),min(count-2,floor(v))
-    a,b=u-i,v-j
-    s,t,p,q=rows[j][i],rows[j][i+1],rows[j+1][i],rows[j+1][i+1]
-    # Use the exact same diagonal as the ground triangles below.
-    return s+(t-s)*a+(q-t)*b if a>=b else s+(q-p)*a+(p-s)*b
+dem = partial(triangle_height, rows, half, step)
 
 verts=[(i*step-half,j*step-half,rows[j][i]) for j in range(count) for i in range(count)]
 faces=[]
@@ -61,7 +58,7 @@ for y in range(count-1):
     for x in range(count-1):
         i=y*count+x
         faces.extend(((i,i+1,i+count+1),(i,i+count+1,i+count)))
-ground=mesh('GSI measured Sakura OSM terrain', verts, faces, [materials[3]])
+ground=mesh('GSI measured ' + place_name + ' OSM terrain', verts, faces, [materials[3]])
 ground['dem_points']=count**2
 if citywide:
     for face in ground.data.polygons:
@@ -75,15 +72,32 @@ for b in d['buildings']:
     v,f,m,ids=bins.setdefault(k,([],[],[],[]))
     ids.append(b['id'])
     for part in b['parts']:
-        roof=max(dem(*p) for ring in part['rings'] for p in ring)+b['heightM']
-        for ring in part['rings']:
+        ring_profiles = [[ground_contact_edge(a, ring[(i+1)%len(ring)], dem, half, step)
+                          for i,a in enumerate(ring)] for ring in part['rings']]
+        base_max = max(dem(*p) for ring in part['rings'] for p in ring)
+        roof=max(base_max, max((p[2] for profile in ring_profiles for edge in profile
+                                for p in edge),default=base_max))+b['heightM']
+        for ring,profile in zip(part['rings'],ring_profiles,strict=True):
             start=len(v)
             for x,y in ring:
                 v.extend(((x,y,dem(x,y)-.35),(x,y,roof)))
-            for i in range(len(ring)):
+            for i,edge in enumerate(profile):
                 j=(i+1)%len(ring)
-                f.append((start+2*i,start+2*j,start+2*j+1,start+2*i+1))
-                m.append(0)
+                cut_start=len(v)
+                v.extend((x,y,z-.35) for x,y,z in edge)
+                # Keep the roof edge whole. Explicitly fan the new wall from
+                # its upper corner: automatic n-gon tessellation can emit
+                # triangles made solely of nearly collinear footing vertices.
+                lo_a,lo_b = start+2*i,start+2*j
+                hi_a,hi_b = lo_a+1,lo_b+1
+                if edge:
+                    base = [lo_a,*range(cut_start,len(v)),lo_b]
+                    f.extend((left,right,hi_b) for left,right in zip(base,base[1:]))
+                    f.append((lo_a,hi_b,hi_a))
+                    m.extend([0]*len(base))
+                else:
+                    f.append((lo_a,lo_b,hi_b,hi_a))
+                    m.append(0)
         for tri in part['triangles']:
             if len(set(map(tuple, tri)))!=3:
                 raise ValueError('Degenerate roof: '+b['id'])
@@ -108,7 +122,7 @@ sun_data.angle=.035
 sun=bpy.data.objects.new('Afternoon',sun_data)
 studio.objects.link(sun)
 sun.rotation_euler=(.62,-.58,-.6)
-cam_data=bpy.data.cameras.new('Sakura overview')
+cam_data=bpy.data.cameras.new(place_name + ' overview')
 cam_data.type='ORTHO'
 cam_data.ortho_scale=half*2.6 if citywide else 1050
 cam=bpy.data.objects.new(cam_data.name,cam_data)
@@ -137,7 +151,7 @@ bpy.ops.export_scene.gltf(filepath=str(output/(stem+'.glb')),export_format='GLB'
 if os.getenv('CHIBA_OSM_RENDER')=='1':
     scene.render.filepath=str(ROOT/'docs/renders'/(stem+'.jpg'))
     bpy.ops.render.render(write_still=True)
-    if citywide:
+    if stem == 'sakura-city':
         # Larger scale than the full extent, no geometry or elevation change.
         target=Vector((-4900,3400,18))
         cam.location=target+Vector((-2350,-3100,2280))
