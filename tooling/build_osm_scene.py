@@ -13,6 +13,8 @@ args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
 source = Path(args[0]) if args else ROOT/'blender/osm/sakura-center.json'
 d = json.loads(source.read_text())
 stem = source.stem
+citywide = d['half'] > 1000
+chunk_m = d.get('chunkM',130)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.name = 'Sakura · mapped building envelopes'
@@ -61,12 +63,15 @@ for y in range(count-1):
         faces.extend(((i,i+1,i+count+1),(i,i+count+1,i+count)))
 ground=mesh('GSI measured Sakura OSM terrain', verts, faces, [materials[3]])
 ground['dem_points']=count**2
+if citywide:
+    for face in ground.data.polygons:
+        face.use_smooth = True
 
 bins={}
 for b in d['buildings']:
     whole=b['parts'][0]['rings'][0]
     cx,cy=(sum(p[i] for p in whole)/len(whole) for i in range(2))
-    k=(floor((cx+half)/130),floor((cy+half)/130))
+    k=(floor((cx+half)/chunk_m),floor((cy+half)/chunk_m))
     v,f,m,ids=bins.setdefault(k,([],[],[],[]))
     ids.append(b['id'])
     for part in b['parts']:
@@ -105,13 +110,13 @@ studio.objects.link(sun)
 sun.rotation_euler=(.62,-.58,-.6)
 cam_data=bpy.data.cameras.new('Sakura overview')
 cam_data.type='ORTHO'
-cam_data.ortho_scale=1050
+cam_data.ortho_scale=half*2.6 if citywide else 1050
 cam=bpy.data.objects.new(cam_data.name,cam_data)
 studio.objects.link(cam)
 target=Vector((0,0,dem(0,0)))
-cam.location=target+Vector((-670,-860,830))
+cam.location=target+Vector((-670,-860,830))*(half/390 if citywide else 1)
 cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
-cam_data.clip_end=5000
+cam_data.clip_end=half*9 if citywide else 5000
 scene.camera=cam
 scene.render.engine='CYCLES'
 scene.cycles.samples=24
@@ -132,4 +137,12 @@ bpy.ops.export_scene.gltf(filepath=str(output/(stem+'.glb')),export_format='GLB'
 if os.getenv('CHIBA_OSM_RENDER')=='1':
     scene.render.filepath=str(ROOT/'docs/renders'/(stem+'.jpg'))
     bpy.ops.render.render(write_still=True)
+    if citywide:
+        # Larger scale than the full extent, no geometry or elevation change.
+        target=Vector((-4900,3400,18))
+        cam.location=target+Vector((-2350,-3100,2280))
+        cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
+        cam_data.ortho_scale=4550
+        scene.render.filepath=str(ROOT/'docs/renders'/(stem+'-west.jpg'))
+        bpy.ops.render.render(write_still=True)
 print('OSM buildings',len(d['buildings']),'mesh chunks',len(bins),flush=True)
