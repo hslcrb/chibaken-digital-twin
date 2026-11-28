@@ -10,7 +10,7 @@ import type { PatchFeather } from './unified-geometry';
 import {cityHallOffset,patchEdge} from './unified-geometry';
 import {groundTransition} from './ground-transition';
 import {detailPlaces,initAtlasDetails} from './unified-detail';
-import {atlasPosition,closeGroundY,DETAIL_ZOOM,legacyView,localScales,MAX_ATLAS_ZOOM,nearDetail} from './unified-geometry';
+import {atlasPosition,closeGroundY,DETAIL_ZOOM,legacyView,localScales,MAX_ATLAS_ZOOM,MAX_LANDMARK_ZOOM,nearDetail} from './unified-geometry';
 import { coastViews, coastTarget, initMarine } from './marine';
 import {fitOverviewDepth} from './orbit-depth';
 
@@ -113,7 +113,15 @@ export async function mountAtlas(ui: AtlasUI) {
       }
       ui.relief.textContent=actual?'1×':'9×';
     }
-    const atlasDetails=initAtlasDetails({scene,base,changed(place,planes,state,patch){
+    const groundProbe=new Raycaster();
+    function landmarkBase(x:number,z:number){
+      atlasGround.updateWorldMatrix(true,false);
+      groundProbe.set(new Vector3(x,5,z),new Vector3(0,-1,0));
+      const y=groundProbe.intersectObject(atlasGround,false)[0]?.point.y;
+      if(y===undefined)return NaN;
+      return lastDetailActive||flight?.active?y:closeGroundY(y);
+    }
+    const atlasDetails=initAtlasDetails({scene,base,landmarkBase,changed(place,planes,state,patch){
       const detail=!!place;lastDetailActive=closeOrbit=detail;
       activePlanes=planes;activePatch=patch;
       baseRelief(detail);
@@ -157,7 +165,10 @@ export async function mountAtlas(ui: AtlasUI) {
       const [dx,dy,dz]=cityHallFocus?cityHallOffset:place.target??[0,0,0];
       if(prior){prior.mesh.material=prior.material;prior=null;}
       ui.select.value='';ui.coast.value='';
-      controls.target.set(x+dx*sx,dy*sy,z+dz*sz);
+      const siteGround=place.kind==='landmark'?landmarkBase(x,z):0;
+      const targetY=Number.isFinite(siteGround)?siteGround:0;
+      controls.maxZoom=place.kind==='landmark'?MAX_LANDMARK_ZOOM:MAX_ATLAS_ZOOM;
+      controls.target.set(x+dx*sx,targetY+dy*sy,z+dz*sz);
       camera.position.copy(controls.target).add(cityHallFocus==='city-hall-northeast'
         ?new Vector3(2.65,.95,-1.95)
         :new Vector3(-1.65,place.kind==='coast'?1.85:1.12,2.65));
@@ -200,7 +211,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const index=new Map(data.municipalities.map(c=>[c.code,c]));
     let prior: { mesh: Mesh; material: Mesh['material'] } | null=null;
     function focus(code:string) {
-      preferred=undefined;cityHallFocus=undefined;route();ui.coast.value='';
+      preferred=undefined;cityHallFocus=undefined;controls.maxZoom=MAX_ATLAS_ZOOM;route();ui.coast.value='';
       if(prior){prior.mesh.material=prior.material;prior=null;}
       const city=index.get(code),mesh=parts.get(code);
       controls.target.set(...(city?.position??([0,0,0] as const)));
@@ -228,7 +239,7 @@ export async function mountAtlas(ui: AtlasUI) {
     const flyButton=document.querySelector<HTMLButtonElement>('#fly-camera')!;
     const flyHint=document.querySelector<HTMLElement>('#flight-hint')!;
     flight=freeCamera({canvas,viewport:ui.view,panel:document.querySelector<HTMLElement>('#flight-controls')!,
-      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:.75});
+      update:()=>{updateDetail();invalidate();},grids,speed:()=>atlasDetails.active?.kind==='city'?.07:atlasDetails.active?.kind==='town'?.043:atlasDetails.active?.kind==='coast'?.03:atlasDetails.active?.kind==='landmark'?.008:.75});
     flight.camera.aspect=camera.right/camera.top;flight.camera.updateProjectionMatrix();
     function surfaceHeight(current:Vector3){
       const ray=new Ray(new Vector3(current.x,Math.max(current.y+.2,.7),current.z),new Vector3(0,-1,0));

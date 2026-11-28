@@ -1,4 +1,5 @@
 # chibaken-digital-twin
+- [사쿠라 첫 상세: 후루사토 광장 리프데 풍차](docs/SAKURA-LIEFDE.ko.md)
 치바현 디지털 트윈 千葉県デジタルツイン
 국외 타겟팅은 처음이군
 

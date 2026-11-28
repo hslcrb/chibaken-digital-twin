@@ -1,5 +1,6 @@
 export const DETAIL_ZOOM=16;
 export const MAX_ATLAS_ZOOM=650;
+export const MAX_LANDMARK_ZOOM=3200;
 export const GEO_R=6371008.8;
 const radians=(angle:number)=>angle*Math.PI/180;
 export function atlasPosition(lon:number,lat:number):[number,number] {
@@ -27,7 +28,7 @@ export function nearDetail<T extends Place>(places:readonly T[],x:number,z:numbe
  return closest;
 }
 const coastIds=new Set(['inubosaki','sunosaki','futtsu','porttower','katakai','byobugaura','niemonjima','tateyama']);
-const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town']);
+const allIds=new Set([...coastIds,'chiba-city','city-hall','city-hall-northeast','tako-town','otaki-town','sakura-liefde']);
 export function legacyView(path:string,query:string):string|undefined {
  const params=new URLSearchParams(query);
  if(path.endsWith('/city.html'))return 'chiba-city';
