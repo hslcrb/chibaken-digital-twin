@@ -8,6 +8,7 @@ import {atlasPosition,localScales} from './unified-geometry';
 import type {PatchFeather} from './unified-geometry';
 import {groundTransition} from './ground-transition';
 import {attachPortGlazing,isPortEnvironment} from './port-glazing';
+import {loadOsmForest} from './osm-forest-layer';
 
 export interface DetailPlace {
  id:string; name:string; longitude:number; latitude:number; radius:number; span:number;
@@ -149,6 +150,7 @@ function extent(place:DetailPlace,group:Group,landmarkBase:(x:number,z:number)=>
 }
 export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;base:string;landmarkBase:(x:number,z:number)=>number;changed:(active:DetailPlace|undefined,planes:Plane[]|null,state:string,patch?:PatchFeather)=>void}){
  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+ const addForest=loadOsmForest(loader,base,dispose);
  let desired:DetailPlace|undefined, active:DetailPlace|undefined, request:AbortController|undefined;
  const cache=new Map<string,{group:Group; planes:Plane[]|null;patch?:PatchFeather}>();
  let cityHallNear=false;
@@ -179,8 +181,13 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
   if(desired?.id===place?.id&&!retry)return;
   desired=place;request?.abort();request=undefined;
   if(!place){show(undefined,'');return;}
+  function populateForest(group:Group){
+   void addForest(place!.id,group,()=>cache.get(place!.id)?.group===group,()=>{
+    if(active?.id===place!.id)show(active,active.caption);
+   });
+  }
   const cached=cache.get(place.id);
-  if(cached){show(place,place.caption+(cached.group.userData.cityHall?enrichedCaption:''));return;}
+  if(cached){show(place,place.caption+(cached.group.userData.cityHall?enrichedCaption:''));populateForest(cached.group);return;}
   const current=new AbortController();request=current;
   show(undefined,place.name+' 상세 지형을 불러오는 중…');
   // Do not allow a slow optional patch to hold the atlas hostage.
@@ -205,6 +212,7 @@ export function initAtlasDetails({scene,base,landmarkBase,changed}:{scene:Scene;
     const old=cache.get(first)!;old.group.removeFromParent();dispose(old.group);cache.delete(first);
    }
    show(place,place.caption);
+   populateForest(group);
    if(place.id==='chiba-city'&&cityHallNear)void cityHall(group);
   }catch(error){
    if(group && !cache.has(place.id))dispose(group);
