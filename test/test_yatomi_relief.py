@@ -65,6 +65,25 @@ class YatomiDrapeTests(unittest.TestCase):
                 area+=g.area
             self.assertAlmostEqual(area,d['surfaceStats'][key]['drawnAreaM2'],delta=.003)
 
+    def test_seam_changes_only_display_perimeter_and_leaves_surface_support(self):
+        d=gz(ROOT/'blender/osm/sakura-yatomi.json.gz')
+        terrain,display=d['terrain'],d['displayTerrain']
+        self.assertEqual(d['terrainTransition']['regionalThroughM'],50)
+        self.assertEqual(d['terrainTransition']['measuredFromM'],75)
+        self.assertEqual(sum(a!=b for ra,rb in zip(terrain,display,strict=True)
+                                   for a,b in zip(ra,rb,strict=True)),5536)
+        measured=partial(triangle_height,terrain,d['half'],d['step'])
+        shown=partial(triangle_height,display,d['half'],d['step'])
+        for faces in d['surfaces'].values():
+            for t in faces:
+                for p in t:
+                    self.assertAlmostEqual(measured(*p),shown(*p),places=5)
+        for building in d['buildings']:
+            for part in building['parts']:
+                for ring in part['rings']:
+                    for p in ring:
+                        self.assertAlmostEqual(measured(*p),shown(*p),places=5)
+
 
 if __name__=='__main__':
     unittest.main()
