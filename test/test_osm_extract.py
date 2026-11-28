@@ -5,6 +5,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tooling'))
 from extract_osm_buildings import extract
+from shapely.geometry import box, shape
+from gzip import open as gzip_open
+import json
 
 
 class Footprints(unittest.TestCase):
@@ -25,6 +28,19 @@ class Footprints(unittest.TestCase):
         self.assertEqual(counts['duplicate_way'],1)
         self.assertEqual([x['id'] for x in features],['relation/300'])
         self.assertEqual(len(features[0]['geometry']['coordinates'][0]),2)
+
+    def test_real_sakura_municipal_snapshot_ids_are_unique_and_in_boundary(self):
+        root = Path(__file__).resolve().parents[1]
+        with gzip_open(root/'public/data/osm/sakura-city.geojson.gz','rt') as f:
+            data = json.load(f)
+        source = json.loads((root/'blender/chiba-input.json').read_text())
+        boundary = shape(next(x['geometry'] for x in source['municipalities'] if x['code']=='12212'))
+        ids = {x['id'] for x in data['features']}
+        self.assertEqual(len(ids), len(data['features']))
+        self.assertEqual(len(ids), data['counts']['published'])
+        self.assertEqual(len(ids), 7004)
+        self.assertEqual(sum(i.startswith('relation/') for i in ids),15)
+        self.assertTrue(all(boundary.covers(shape(f['geometry']).representative_point()) for f in data['features']))
 
 
 if __name__ == '__main__':
