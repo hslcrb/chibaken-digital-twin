@@ -258,3 +258,24 @@ test('Sakura shoreline vegetation uses shared instances, and water never blocks 
  assert.equal(instances.length,2);
  assert.ok(instances.reduce((sum,n)=>sum+json.accessors[n.extensions.EXT_mesh_gpu_instancing.attributes.TRANSLATION].count,0)>=140);
 });
+
+test('the Sakura castle present-day view retains measured earthworks and verified museum footprint', async()=>{
+ assert.equal(legacyView('/','?view=sakura-castle-park'),'sakura-castle-park');
+ const source=JSON.parse(readFileSync(new URL('../blender/sakura/castle-park.json',import.meta.url),'utf8'));
+ assert.deepEqual(source.reference,[140.21725,35.7233]);
+ assert.equal(source.dem.flat().length,27225);
+ assert.ok(source.transect.map(p=>p[2]).at(1)+2<source.transect[0][2]);
+ assert.ok(source.transect[1][2]+2<source.transect[2][2]);
+ assert.ok(source.museum.areaM2>13_500&&source.museum.areaM2<14_100);
+ const asset=readFileSync(new URL('../public/assets/sakura/castle-park.glb',import.meta.url));
+ assert.ok(asset.length<3_200_000&&asset.readUInt32LE(8)===asset.length);
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {scene,parser}=await new GLTFLoader().parseAsync(asset.buffer.slice(asset.byteOffset,asset.byteOffset+asset.byteLength),'');
+ for(const name of ['GSI_castle_ground','Castle_moat_water','Ubagai_surface_water','Rekihaku_masonry_exterior'])
+  assert.ok(scene.getObjectByName(name)?.isMesh, name);
+ assert.ok(!parser.json.nodes.some(n=>/keep[_-](roof|tower)|tenshu[_-]reconstruction/i.test(n.name??'')));
+ assert.ok(parser.json.extensionsUsed.includes('EXT_mesh_gpu_instancing'));
+ const {isDetailSolid}=await import('../src/camera-collision.ts');
+ assert.ok(isDetailSolid('GSI_castle_ground'));
+ assert.ok(!isDetailSolid('Ubagai_surface_water'));
+});
