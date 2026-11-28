@@ -298,3 +298,19 @@ test('the Sakura Samurai street registers three distinct mapped public exteriors
  const {isDetailSolid}=await import('../src/camera-collision.ts');
  assert.ok(isDetailSolid('GSI_samurai_ground')&&isDetailSolid('Takei_masonry_plinth'));
 });
+
+test('Hotta estate keeps five named exterior wings, a two-story roof, and an authored garden mesh',()=>{
+ assert.equal(legacyView('/','?view=sakura-hotta-residence'),'sakura-hotta-residence');
+ const d=JSON.parse(readFileSync(new URL('../blender/sakura/hotta-residence.json',import.meta.url),'utf8'));
+ assert.equal(d.dem.length*d.dem[0].length,5625);
+ assert.deepEqual(d.wings.map(h=>h.id),['Reception','Study','Living','Entrance','Bath']);
+ assert.equal(d.wings.find(h=>h.id==='Living').stories,2);
+ assert.equal(d.wings.filter(h=>h.copper).length,2);
+ assert.ok(Math.abs(d.wings.reduce((s,w)=>s+w.officialM2,0)-445.23)<.01);
+ const b=readFileSync(new URL('../public/assets/sakura/hotta-residence.glb',import.meta.url));
+ assert.equal(b.toString('ascii',0,4),'glTF');assert.ok(b.length<2_500_000);
+ const g=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+ assert.ok(g.extensionsUsed.includes('EXT_mesh_gpu_instancing'));
+ for(const name of ['GSI_hotta_ground','Hotta_Reception_tiled_roof','Hotta_Study_copper_eaves','Hotta_Living_upper_tiled_roof','Hotta_Entrance_tiled_roof','Hotta_Bath_tiled_roof','Hotta_garden_lantern'])
+  assert.ok(g.nodes.some(n=>n.name===name&&'mesh'in n),name);
+});
