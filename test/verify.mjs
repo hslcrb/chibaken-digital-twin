@@ -446,3 +446,15 @@ test('Tateyama terrain is measured; public pier follows its traced T junction, i
   assert.match(readFileSync(from('coast.html'),'utf8'),/unified-redirect/);
   assert.ok(readFileSync(from(root+'.jpg')).equals(readFileSync(from('docs/renders/tateyama-pier.jpg'))));
 });
+
+test('the atlas header exposes the source repository without JavaScript',()=>{
+  const html=readFileSync(from('index.html'),'utf8');
+  const header=html.match(/<header\b[\s\S]*?<\/header>/)?.[0] ?? '';
+  const link=header.match(/<a\b[^>]*\bid="source-repository"[^>]*>[\s\S]*?<\/a>/)?.[0];
+  assert.ok(link,'the repository CTA is in the masthead, not only in the footer');
+  assert.match(link,/href="https:\/\/github\.com\/hslcrb\/chibaken-digital-twin"/);
+  assert.match(link,/target="_blank"/);
+  assert.match(link,/rel="noopener noreferrer"/);
+  assert.match(link,/소스 저장소 보기/);
+  assert.match(link,/aria-label="소스 저장소 보기 \(GitHub, 새 탭\)"/);
+});

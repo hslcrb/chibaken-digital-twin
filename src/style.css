@@ -7,6 +7,12 @@ a:hover{text-decoration:underline}
 .mast{justify-content:space-between;border-bottom:1px solid var(--line);font-size:.73rem;letter-spacing:.09em}
 .mast a{font-weight:800}.mast b,.edition{color:var(--muted)}.mast a span{color:var(--mint);padding-right:.35rem}.edition i{display:inline-block;width:7px;height:7px;background:#c8d795;border-radius:50%;margin-right:.3rem}
 .edition span{color:var(--mint);padding-left:.4rem}
+.mast-tools{display:flex;align-items:center;justify-content:flex-end;gap:clamp(.5rem,2vw,1.2rem)}
+#source-repository{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:44px;padding:.35rem .75rem;border:1px solid #507075;border-radius:.55rem;background:#142f35;color:var(--mint);white-space:nowrap;letter-spacing:0}
+#source-repository span{padding:0}
+#source-repository:hover{background:#203d42;text-decoration:underline;text-underline-offset:.2em}
+@media(max-width:440px){.mast-tools .edition{display:none}}
+
 main{display:grid;grid-template-columns:minmax(230px,300px) minmax(0,1fr);min-height:clamp(540px,82vh,900px)}
 .panel{background:var(--panel);padding:clamp(1.1rem,3vw,2.5rem);border-right:1px solid var(--line);align-content:center}
 .eyebrow{font-size:.64rem;color:var(--mint);font-weight:700;letter-spacing:.14em}
