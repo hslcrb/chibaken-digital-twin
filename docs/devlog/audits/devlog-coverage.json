@@ -1,0 +1,113 @@
+{
+  "sourceCommit": "42ad280fec37a52d55f59296a86043e94f8d529c",
+  "sourcePath": "docs/DEVLOG.ko.md",
+  "sourceSha256": "89889e484a4df43c0b2fde57e65a60024f2fd5ea4ff95c3ebe4283338eca79c8",
+  "editionType": "parallel edited chronology (ko/en/ja); not a line-by-line translation of the archive",
+  "sectionCount": 7,
+  "sections": [
+    {
+      "id": "terrain",
+      "titles": {
+        "ko": "전역 · 좌표와 표고",
+        "en": "Prefecture · coordinates and elevation",
+        "ja": "県全域・座標と標高"
+      },
+      "bodySha256": {
+        "ko": "0520f0504859a1c5d16126b02a3760d830ed63401c21216ca46ae7d4baa3ffc4",
+        "en": "2af20ecf63d414ffcf7346bf7cc6f6cc229a41e68a10be19dd3a10087cf62529",
+        "ja": "de6db89ed663591853ead768c019d5a8e935cfa19aacb2170646e548315a20aa"
+      }
+    },
+    {
+      "id": "viewer",
+      "titles": {
+        "ko": "철도·해양·피복과 정적 뷰어",
+        "en": "Rail, sea, land cover and the static viewer",
+        "ja": "鉄道・海洋・土地被覆と静的ビューア"
+      },
+      "bodySha256": {
+        "ko": "3cda3fd6bc7e580a8db5f3055f2c1e2c6844055e1a38ae18bee7dd56bad1d6d9",
+        "en": "3a050843e7002f560121f3184c99306926fffdd276547e3e327f12dd5b07bbeb",
+        "ja": "7f3bfc56adb4239291e589fb8f1d465d4f686915a88e3491a6228781d0632039"
+      }
+    },
+    {
+      "id": "coast-city",
+      "titles": {
+        "ko": "연안과 치바 도심 · 축척을 나누다",
+        "en": "Coast and Chiba City · separating scales",
+        "ja": "海岸と千葉市街・縮尺を分ける"
+      },
+      "bodySha256": {
+        "ko": "a34b27540a4d8d224e46b701c4967a06345ea26e0f17eb511a2c564fdf9d893e",
+        "en": "adfb3576aa362c18180bdd15630b8ddad87c1e5db838294880af3c3df01e3dc0",
+        "ja": "de1690beead85aedba296dc3b3a56d956667beaaf5276a356703ef08ec53e01f"
+      }
+    },
+    {
+      "id": "sakura-funabashi",
+      "titles": {
+        "ko": "11.28 · 사쿠라·후나바시 상세와 GPU 배치",
+        "en": "11.28 · Sakura and Funabashi detail with GPU batching",
+        "ja": "11月28日・佐倉・船橋の詳細とGPUバッチ"
+      },
+      "bodySha256": {
+        "ko": "0984fc6602e79145609bd9042cf71cf9b9a7343e0b0c2f4ae7a67fc7a78332aa",
+        "en": "5b160968bbd95b975ba62fda4e037407daa24d7b5ed4a7fcef1669e6f796f655",
+        "ja": "16e7add539d56c3af77bcd60b131dbcce7eb83eb7507e2608f9566f37286ed29"
+      }
+    },
+    {
+      "id": "regional",
+      "titles": {
+        "ko": "11.28 밤~11.29 새벽 · 다섯 도시와 숲",
+        "en": "11.28 night–11.29 early morning · five cities and woodland",
+        "ja": "11月28日夜〜29日未明・5市と森林"
+      },
+      "bodySha256": {
+        "ko": "98c1d09aecdb31fe3a67c2c538e5d1fe5c6fce08d958b924859257e6b027170a",
+        "en": "d2849da6e1ff53fb48ff75a1abdf92807ff3c4824c3491d90b5665add25bcaa0",
+        "ja": "98c71bae34c039386623f93441463c878730e429a7f0d65f263998bbdc03e65d"
+      }
+    },
+    {
+      "id": "terrain-seams",
+      "titles": {
+        "ko": "11.29 새벽 · 야토미 접합과 신카와 단구",
+        "en": "11.29 early morning · Yatomi seam and Shinkawa terrace",
+        "ja": "11月29日未明・弥富の接合と新川の段丘"
+      },
+      "bodySha256": {
+        "ko": "0a8e3080946c36f565f1a6913d935fe7ccfe0e06f58069fd53ec70f92045c7a7",
+        "en": "eb524afc5d42aa692e334432089570b40de0e56dd2d99c8349fa9c8dcc9f5031",
+        "ja": "f03189d17fb53f8c577ddf0b02cb2a630013f653426dc8e3100da128340232bd"
+      }
+    },
+    {
+      "id": "public-viewer",
+      "titles": {
+        "ko": "11.29 오후 · 경주식 소스 버튼과 운영 공개",
+        "en": "11.29 afternoon · source button and public viewer",
+        "ja": "11月29日午後・ソースボタンと運用公開"
+      },
+      "bodySha256": {
+        "ko": "1b3b6ea12be472eef171d6409c8cf50cc2c211799aa1461eef04a58618b99172",
+        "en": "773b6cd271dca75411776b44a44992296e81c4887cac31342e409ae967cf8077",
+        "ja": "209914a5eab474e048c2caf9d083b3222374d0fd91261a7adc981288519a4d4d"
+      }
+    }
+  ],
+  "editorialFiles": {
+    "docs/devlog/DEVLOG.en.md": "76e3a948781008ac32a40ad7c8325ded53b28e4464a492af2f45a60194ad3610",
+    "docs/devlog/DEVLOG.ja.md": "604b13f2b3cf037f02caf80095813e1de6bdd71341ebb1797eb3a2a599d68aea",
+    "docs/devlog/DEVLOG.ko.md": "aa39d07fc5ce843459d52a6a9b2d46d45274db03af7d47baaf7cf01c0eac5f98",
+    "docs/devlog/README.md": "0c12dcd0da8a81334ddfb2986f1e2148ca38eb9e630eb1dcedb2a0ebb4c82fe5",
+    "docs/devlog/deployments/2026-11-29-public-viewer.en.md": "bc61b867dde5479c784fd83112778f75e0cf65477cebc8388c262456c6bc1f0e",
+    "docs/devlog/deployments/2026-11-29-public-viewer.ja.md": "36ae44e484df3f2f9783bf7d3b87ae6323c0236ae8466db0fe5a26745c784179",
+    "docs/devlog/deployments/2026-11-29-public-viewer.ko.md": "3a7cc301e5644630c4afed01812c1534a56d9053dc5d680b4d2bfd083dcd249f",
+    "docs/devlog/milestones/CLOSEOUT-20261129-LEDGER.md": "641634a8ea49702102b59e97bb4518ba988db06e503fbabe302930471b3c94c8",
+    "docs/devlog/milestones/CLOSEOUT-20261129.en.md": "709452de8b8c1cbf9d7da9560491a2af61a142d1280ed08a40d389546ecd540f",
+    "docs/devlog/milestones/CLOSEOUT-20261129.ja.md": "f3e9c3a979d92e430362d85e0abac1238d962fd05e993e5427fa9efc44d906f6",
+    "docs/devlog/milestones/CLOSEOUT-20261129.ko.md": "e4cfc1bd156b4adda844957f9ff5aa2fafef0816a0c3bfc585ebc0a1f8957124"
+  }
+}

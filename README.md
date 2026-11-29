@@ -17,7 +17,7 @@
 | 편집 가능한 Blender 원본 | [blender/chiba-prefecture.blend](blender/chiba-prefecture.blend) |
 | 정적 웹에서 쓰는 GLB | [public/assets/chiba-prefecture.glb](public/assets/chiba-prefecture.glb) |
 | 선택형 여객철도 GLB | [public/assets/chiba-rail.glb](public/assets/chiba-rail.glb) · [철도 개발기](docs/RAIL.ko.md) |
-| 자료·재현·한계 | [개발기](docs/DEVLOG.ko.md) · [자료 원본 SHA-256](docs/data-provenance.json) |
+| 자료·재현·한계 | [한·영·일 개발기](docs/devlog/README.md) · [문서 색인](docs/README.md) · [자료 원본 SHA-256](docs/data-provenance.json) |
 | 마일스톤 | [구현 계획](docs/ROADMAP.ko.md) |
 
 ```sh
