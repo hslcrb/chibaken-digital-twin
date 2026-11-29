@@ -5,8 +5,7 @@
 - [사쿠라 후루사토 광장: 사란카·수변·풍차, Blender 스틸 2컷](docs/SAKURA-FURUSATO-SQUARE.ko.md)
 - [사쿠라 첫 상세: 후루사토 광장 리프데 풍차](docs/SAKURA-LIEFDE.ko.md)
 - [후나바시 학교 외관: 초등학교·중학교](docs/FUNABASHI-CAMPUS.ko.md)
-치바현 디지털 트윈 千葉県デジタルツイン
-국외 타겟팅은 처음이군
+
 
 **비공식 3D 지형 지도.** 보소반도와 도쿄만 연안 전체를 Blender 모델로 담고, 54개 시정촌의 행정경계를 둘러볼 수 있습니다. [공개 사이트](https://twin.chibaken.rhee.life/)
 
