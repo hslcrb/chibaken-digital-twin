@@ -21,3 +21,7 @@ Local partial source mirror (not a full checkout), Node v22.16.0, npm 10.9.2, Ty
 - `tsc --strict --target es2022 --module esnext --moduleResolution bundler --jsx react --jsxFactory h --lib es2022,dom --outDir compiled src/history-dom.ts src/history.generated.tsx`: exit 0.
 
 Full npm ci, Vite product build, original tests, browser accessibility and visual regression have NOT been run. The independent compile does not establish production compatibility. No deployment, GitHub Actions or merge was performed. Review remains provisional.
+
+## Follow-up browser preflight
+
+The local mirror was extended with history.html, src/history.css, src/history-entry.ts and original src/style.css. Their Git blob hashes matched remote readback (6fd6b588aa1f6fb90c8f3c411ac3cdc76c1c1cd8, 14feace2df28d6e0a8f2b3a3bebbb1d03c6e4990, 9b8ea9360307f82a8975b6fe2af59009756803da, d3d41dd43b3447c4b690d56b7945e162b427145e). Independent TypeScript compilation including history-entry.ts exited 0. Attempted offline browser fixture via `python browser-check.py` (Chromium 144.0.7559.96, Playwright intercepts fixture requests only). Exit 1: `Page.goto: net::ERR_BLOCKED_BY_ADMINISTRATOR at https://fixture.invalid/history.html`. No browser layout or keyboard assertion ran; do not claim browser PASS. No bypass of the navigation policy was attempted.
