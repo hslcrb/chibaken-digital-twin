@@ -53,3 +53,48 @@ Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d114
 The existing documentation index distinguishes sources, models, verification and deployment; renders are not field photographs or surveys. Reuse conditions follow each data source. Full license-text and model-rights review, complete commit and parent-level changes, and visual-asset inspection remain incomplete; personal location tracking data is not collected.
 ### ja
 既存の資料索引は出典・モデル・検証・配備を区別し、レンダーを現地写真や測量結果として扱わない。再利用条件は各データ出典に従う。全ライセンス原文とモデルの権利、全コミット・親ごとの差分、実際の視覚資料の確認は未完了であり、個人の位置追跡データは収集しない。
+
+## E07
+Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/RAIL.ko.md
+### ko
+철도 레이어는 N02 2025년판을 N03 경계로 잘라 846개 구간 레코드와 386개 역 선형 레코드를 얻었다고 기존 문서에 기록되어 있다. 이는 고유 역사 수가 아니며, 철도의 높이와 폭은 읽기 위한 시각 표현이다. 문서에 따르면 CC BY 4.0 출처를 명시하고 선택할 때만 별도 GLB를 로드한다. 이번 작업에서 원본 데이터와 기존 시험을 재실행하지 못했다.
+### en
+The earlier rail log records clipping the 2025 N02 edition to the N03 boundary to obtain 846 segment records and 386 station-line records. These are not counts of unique stations, and rail heights and widths are visual representations. The log identifies CC BY 4.0 attribution and loading a separate GLB only on selection. Upstream data and the earlier tests were not rerun in this work.
+### ja
+既存の鉄道記録では2025年版N02をN03境界で切り出し、846区間レコードと386駅線形レコードを得たとされる。固有の駅数ではなく、鉄道の高さと幅は可読性のための視覚表現である。記録はCC BY 4.0の出典表示と選択時のみ別GLBを読み込む方式を示す。今回は元データと既存試験の再実行を行えていない。
+
+## E08
+Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/UNIFIED.ko.md
+### ko
+기존 개발기는 별도 페이지와 카메라를 열던 흐름에서 하나의 WebGL 장면에서 상세를 확대하는 흐름으로 바뀌었다고 설명한다. 전역 9배 표고와 상세 1배 높이를 구분하고, 상세 지형과 기존 바다의 경계 및 연속 요청의 순서를 처리한다. 마을 건물의 높이와 지붕, 도로 폭 및 수면은 근사이며 실제 용도나 내부 공간을 뜻하지 않는다.
+### en
+The earlier log describes moving from separate pages and cameras to zooming into detail within one WebGL scene. It distinguishes 9-fold regional elevation from 1-fold detail height and addresses terrain-to-sea transitions and ordering of overlapping requests. Village building heights and roofs, road widths and water surfaces are approximations, not verified functions or interior spaces.
+### ja
+既存の記録では別ページとカメラを開く方式から、単一のWebGLシーンで詳細を拡大する方式への変更が説明される。全域の9倍標高と詳細の1倍高さを区別し、地形と海の境界や連続要求の順序を処理する。町の建物高さ・屋根・道路幅・水面は近似であり、用途や内部空間の実証ではない。
+
+## E09
+Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/CHIBA-OSM-MUNICIPALITIES.ko.md
+### ko
+기존 문서는 OSM 건물 윤곽을 N03 행정경계로 분류해 야치요 15449개와 나리타 19148개를 생성했다고 기록한다. ODbL 1.0 출처, 원본 스냅샷, 높이 태그와 층수 환산 및 기본값을 구분한다. 140m 간격 지형은 광역 해석용이며 정밀 실측 입면은 아니다. 당시 Blender 재개방과 웹 시험은 기록된 결과이지 이번 재현 결과가 아니다.
+### en
+The existing log records classifying OSM building footprints by N03 administrative boundaries and creating 15449 for Yachiyo and 19148 for Narita. It distinguishes ODbL 1.0 provenance, the source snapshot, height tags, floor-derived estimates and defaults. Terrain sampled at 140m is for regional interpretation, not surveyed façades. Earlier Blender reopening and web tests are reported historical results, not current reproduction.
+### ja
+既存の記録ではOSM建物外形をN03行政界で分類し、八千代15449件と成田19148件を作成したとされる。ODbL 1.0の出典、元スナップショット、高さタグ、階数換算と既定値を区別する。140m間隔の地形は広域把握用で、実測立面ではない。当時のBlender再読込とウェブ試験は過去の記録であり、今回の再現結果ではない。
+
+## E10
+Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/OSM-REGIONAL-TERRAIN-SEAMS.ko.md
+### ko
+다섯 도시의 지형 접합 감사 문서는 140m 상세 지형과 실제 전역 GLB의 삼각형을 같은 좌표와 1배 고도에서 비교했다고 기록한다. 전역 지면이 없는 위치는 0으로 채우지 않고 미표본으로 남겼다. 야토미 구역의 접합 수정과 다섯 도시 전체의 미수정 경계를 구분한 것은 수치의 한계를 드러내는 설계 판단이다. 현장 측량 오차로 해석해서는 안 된다.
+### en
+The five-city seam audit records comparing 140m detail terrain against triangles in the actual regional GLB at matching coordinates and 1-fold elevation. Locations without regional ground were recorded as unsampled rather than filled with 0. Distinguishing the corrected Yatomi patch from uncorrected five-city seams exposes the limits of the numerical findings. These are not field-survey errors.
+### ja
+5市の接合監査記録では140m詳細地形と全域GLBの実際の三角形を同一座標・1倍標高で比較したとされる。全域地面のない場所を0で埋めず未標本とした。弥富の修正領域と5市の未修正境界を区別することは数値の限界を示す設計判断である。現地測量誤差とは解釈できない。
+
+## E11
+Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/YACHIYO-SHINKAWA-RELIEF.ko.md
+### ko
+신카와 상세 개발기는 10m 간격 161×161 격자와 25921개 표고 표본을 기록한다. 표시용 외곽 높이를 접합하되 원본 표고와 도로·수로·건물 지지 격자를 보존했다는 설명이다. 문서에서 제시한 140m 전역 모델과의 차이는 두 모델의 차이이지 현장 오차가 아니다. 실제 재현 및 동일 시점 이미지 비교는 이번 작업에서 수행하지 못했다.
+### en
+The Shinkawa detail log records a 161×161 grid at 10m spacing and 25921 elevation samples. It describes joining display-only outer elevations while retaining the original elevations and support grids for roads, waterways and buildings. Differences against the 140m regional model are inter-model differences, not field errors. Reproduction and same-view image comparison were not performed in this work.
+### ja
+新川の詳細記録には10m間隔の161×161格子と25921点の標高サンプルが記載される。表示用外縁標高を接合しつつ、元標高と道路・水路・建物の支持格子を保持したという説明である。140m広域モデルとの差はモデル間の差であって現地誤差ではない。今回は再現と同一視点画像の比較を実施できていない。
