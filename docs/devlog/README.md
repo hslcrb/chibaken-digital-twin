@@ -26,3 +26,7 @@
 한·영·일 7장은 같은 사실을 다시 편집한 기록이다. 원문과 장면별 심화 자료 전체의 문장 단위 번역을 뜻하지 않는다.  
 The seven chapters cover the same milestones across languages; the historical archive and detailed scene notes are not claimed to be fully translated.  
 7章では各言語で同じ節目を扱う。旧原文や個別資料の全訳ではない。
+
+## Integrated history / 통합 개발기 / 統合開発記録
+
+[Single-source Korean, English, Japanese Markdown](INTEGRATED-HISTORY.md) · [Implementation log](INTEGRATED-HISTORY-IMPLEMENTATION.md). Build with `npm run build`; the generated reading page is `dist/history.html`. Existing historical editions remain intact.
