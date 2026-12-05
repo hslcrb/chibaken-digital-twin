@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { parseHistory, renderTsx, generate } from '../tooling/generate-history.mjs';
+const original=readFileSync(new URL('../docs/devlog/INTEGRATED-HISTORY.md',import.meta.url),'utf8');
+test('three-language source produces exact checked-in TSX',()=>{assert.ok(parseHistory(original).length>0);generate(true)});
+test('missing language fails',()=>assert.throws(()=>parseHistory(original.replace('### ja','### xx')),/Missing language/));
+test('unsafe source fails',()=>assert.throws(()=>parseHistory(original.replace('https://github.com','javascript:')),/Unsafe/));
+test('raw HTML fails',()=>assert.throws(()=>parseHistory(original.replace('### ko\n','### ko\n<script>')),/Unsupported/));
+test('duplicate ID fails',()=>assert.throws(()=>parseHistory(original.replace('## E02','## E01')),/duplicate/));
+test('one locale change updates generated content while other languages survive',()=>{const rows=parseHistory(original);const modified=original.replace(rows[0].texts.ko,rows[0].texts.ko+' 검증');const result=renderTsx(parseHistory(modified));assert.notEqual(result,renderTsx(rows));assert.ok(result.includes(rows[0].texts.en));assert.ok(result.includes(rows[0].texts.ja));});
