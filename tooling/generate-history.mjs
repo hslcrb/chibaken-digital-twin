@@ -5,7 +5,7 @@ const output = fileURLToPath(new URL('../src/history.generated.tsx', import.meta
 export const locales = ['ko','en','ja'];
 export function parseHistory(raw) {
   const lines = raw.replace(/\r\n/g, '\n').trim().split('\n').filter(l=>l.trim()!=='');
-  if(lines.shift()!=='# Chiba digital twin — integrated development history') throw new Error('Invalid document heading');
+  if(lines.shift()!=='# Chiba digital twin · integrated development history') throw new Error('Invalid document heading');
   const items=[], ids=new Set();
   while(lines.length){
     const match=/^## (E\d{2})$/.exec(lines.shift()??'');

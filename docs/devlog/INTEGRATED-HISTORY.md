@@ -1,4 +1,4 @@
-# Chiba digital twin — integrated development history
+# Chiba digital twin · integrated development history
 
 ## E01
 Source: https://github.com/hslcrb/chibaken-digital-twin/blob/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4/docs/data-provenance.json
