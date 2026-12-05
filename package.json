@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node tooling/generate-history.mjs && tsc --noEmit && vite build",
+    "build": "npm run history:check && node tooling/generate-history.mjs && tsc --noEmit && vite build",
     "verify": "node --test test/verify.mjs test/unified.mjs test/forest-four-way.mjs test/forest-municipal.mjs test/forest-adjacent.mjs",
     "history:check": "node tooling/generate-history.mjs --check && node --test test/history.mjs"
   },

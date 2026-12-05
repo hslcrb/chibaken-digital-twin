@@ -33,5 +33,6 @@ export function generate(check=false){
   const value=renderTsx(parseHistory(readFileSync(source,'utf8')));
   if(check){if(readFileSync(output,'utf8')!==value) throw new Error('Stale history TSX');}
   else {writeFileSync(output+'.tmp',value,'utf8');renameSync(output+'.tmp',output);}
+  return value;
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]) generate(process.argv.includes('--check'));
