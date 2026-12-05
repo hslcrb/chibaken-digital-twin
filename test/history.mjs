@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseHistory, renderTsx, generate } from '../tooling/generate-history.mjs';
 const original=readFileSync(new URL('../docs/devlog/INTEGRATED-HISTORY.md',import.meta.url),'utf8');
-test('three-language source produces exact checked-in TSX',()=>{assert.ok(parseHistory(original).length>0);generate(true)});
+test('three-language source produces exact checked-in TSX',()=>{assert.ok(parseHistory(original).length>0);assert.equal(generate(true),readFileSync(new URL('../src/history.generated.tsx',import.meta.url),'utf8'),'Generated history TSX does not match checked-in TSX')});
 test('missing language fails',()=>assert.throws(()=>parseHistory(original.replace('### ja','### xx')),/Missing language/));
 test('unsafe source fails',()=>assert.throws(()=>parseHistory(original.replace('https://github.com','javascript:')),/Unsafe/));
 test('raw HTML fails',()=>assert.throws(()=>parseHistory(original.replace('### ko\n','### ko\n<script>')),/Unsupported/));

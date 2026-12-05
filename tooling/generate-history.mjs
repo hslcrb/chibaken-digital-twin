@@ -5,7 +5,7 @@ const output = fileURLToPath(new URL('../src/history.generated.tsx', import.meta
 export const locales = ['ko','en','ja'];
 export function parseHistory(raw) {
   const lines = raw.replace(/\r\n/g, '\n').trim().split('\n').filter(l=>l.trim()!=='');
-  if(lines.shift()!=='# Chiba digital twin — integrated development history') throw new Error('Invalid document heading');
+  if(lines.shift()!=='# Chiba digital twin · integrated development history') throw new Error('Invalid document heading');
   const items=[], ids=new Set();
   while(lines.length){
     const match=/^## (E\d{2})$/.exec(lines.shift()??'');
@@ -33,5 +33,6 @@ export function generate(check=false){
   const value=renderTsx(parseHistory(readFileSync(source,'utf8')));
   if(check){if(readFileSync(output,'utf8')!==value) throw new Error('Stale history TSX');}
   else {writeFileSync(output+'.tmp',value,'utf8');renameSync(output+'.tmp',output);}
+  return value;
 }
 if(process.argv[1] && fileURLToPath(import.meta.url)===process.argv[1]) generate(process.argv.includes('--check'));

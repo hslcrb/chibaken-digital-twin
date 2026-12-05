@@ -1,4 +1,4 @@
-# Integrated history implementation — 2026-12-04
+# Integrated history implementation · 2026-12-04
 
 Original cutoff: [f5ff433a](https://github.com/hslcrb/chibaken-digital-twin/commit/f5ff433a0e6f127d1141a6a4e99be65e6ba963d4). Implementation: [a60d7f28](https://github.com/hslcrb/chibaken-digital-twin/commit/a60d7f28044c79ad78a04d76e6635ac2cac07f2a).
 
